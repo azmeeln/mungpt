@@ -1,0 +1,270 @@
+"""MunGPT Semantic: sentence embeddings + semantic search + Retrieval-Augmented Generation.
+
+Embeddings come from a configurable sentence-transformer served through ONNX
+(fastembed). Generation uses a configurable OpenAI-compatible LLM; when no key is
+configured the chatbot degrades to retrieval-only summaries and says so plainly.
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+import time
+from threading import Lock
+
+import httpx
+import numpy as np
+from fastembed import TextEmbedding
+
+from app.core.config import settings
+from app.schemas.models import (
+    AlgorithmDetail,
+    ChatRequest,
+    ChatResponse,
+    MedicalDocument,
+    RankedDocument,
+    SafetyAssessment,
+    Urgency,
+)
+from app.safety.engine import combine_urgency
+from app.services.retrieval import retrieve
+from app.utils.text import sentence_split, truncate
+
+ALGORITHM_NAME = "Sentence Embeddings + RAG"
+ALGORITHM_SHORT = "semantic"
+logger = logging.getLogger("mungpt.semantic")
+
+_model: TextEmbedding | None = None
+_model_lock = Lock()
+
+
+def get_model() -> TextEmbedding:
+    global _model
+    if _model is None:
+        with _model_lock:
+            if _model is None:
+                _model = TextEmbedding(model_name=settings.embedding_model)
+    return _model
+
+
+def _embed(texts: list[str]) -> np.ndarray:
+    model = get_model()
+    vectors = list(model.embed(texts, batch_size=8))
+    matrix = np.vstack(vectors).astype(np.float32)
+    norms = np.linalg.norm(matrix, axis=1, keepdims=True)
+    return matrix / np.clip(norms, 1e-9, None)
+
+
+async def _embed_async(texts: list[str]) -> np.ndarray:
+    return await asyncio.to_thread(_embed, texts)
+
+
+def _document_text(document: MedicalDocument) -> str:
+    return f"{document.title}. {document.summary}"
+
+
+def _rank(
+    query_vector: np.ndarray, document_vectors: np.ndarray, documents: list[MedicalDocument]
+) -> list[RankedDocument]:
+    similarities = (document_vectors @ query_vector).ravel()
+    order = np.argsort(similarities)[::-1]
+    return [
+        RankedDocument(
+            document=documents[int(index)],
+            score=round(float(similarities[index]), 4),
+            rank=rank,
+        )
+        for rank, index in enumerate(order, start=1)
+    ]
+
+
+SYSTEM_PROMPT = (
+    "You are MunGPT, an academic healthcare information assistant. Answer ONLY from the "
+    "provided source context. Rules: never diagnose; never prescribe or give dosages; never "
+    "tell a user to stop prescribed medication; cite sources inline as [1], [2]; if the context "
+    "does not answer the question, say so. Keep the answer under 200 words, plain language, and "
+    "end with one sentence reminding the user this is not medical advice."
+)
+
+
+def _context_block(ranked: list[RankedDocument], limit: int = 4) -> str:
+    blocks = []
+    for item in ranked[:limit]:
+        blocks.append(
+            f"[{item.rank}] {item.document.title} ({item.document.source})\n"
+            f"{truncate(item.document.summary, 700)}"
+        )
+    return "\n\n".join(blocks)
+
+
+async def _call_llm(query: str, safety: SafetyAssessment, context: str) -> tuple[str | None, str]:
+    if not settings.llm_configured:
+        return None, "not_configured"
+
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {
+            "role": "user",
+            "content": (
+                f"Safety classification from the MunGPT safety engine: {safety.urgency.value}.\n"
+                f"Question: {query}\n\nSource context:\n{context}"
+            ),
+        },
+    ]
+    url = settings.llm_base_url.rstrip("/") + "/v1/chat/completions"
+    payload = {
+        "model": settings.llm_model,
+        "messages": messages,
+        "temperature": settings.llm_temperature,
+        "max_tokens": settings.llm_max_tokens,
+        "stream": False,
+    }
+    try:
+        async with httpx.AsyncClient(timeout=settings.llm_timeout_s) as client:
+            response = await client.post(
+                url,
+                json=payload,
+                headers={"Authorization": f"Bearer {settings.llm_api_key}"},
+            )
+        if response.status_code >= 400:
+            logger.warning("LLM rejected request: %s %s", response.status_code, response.text[:200])
+            return None, f"llm_error_{response.status_code}"
+        data = response.json()
+        content = data["choices"][0]["message"]["content"].strip()
+        if not content:
+            return None, "llm_empty_response"
+        return content, "generated"
+    except (httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
+        logger.warning("LLM call failed: %s", exc)
+        return None, "llm_unavailable"
+
+
+def _fallback_text(ranked: list[RankedDocument], threshold: float) -> str:
+    relevant = [item for item in ranked if item.score >= threshold][:3] or ranked[:2]
+    if not relevant:
+        return (
+            "Semantic retrieval returned no documents for this query, so no grounded answer "
+            "could be produced."
+        )
+    lines = [
+        "**Generative summary is unavailable** — no LLM is configured (or the configured "
+        "provider failed). These are retrieved source passages, not a generated answer.",
+    ]
+    for item in relevant:
+        if item.document.kind == "literature":
+            journal = item.document.metadata.get("journal") or "PubMed record"
+            excerpt = f"{journal}. Literature citation retrieved for this query."
+        else:
+            sentences = sentence_split(item.document.summary)
+            excerpt = " ".join(sentences[:2]) if sentences else item.document.summary
+        lines.append(f"\n**{item.document.title}** [{item.rank}] · {item.document.source}")
+        lines.append(truncate(excerpt, 420))
+    lines.append(
+        "\nSet `MUNGPT_LLM_API_KEY` to enable grounded generation. Semantic similarity measures "
+        "meaning overlap, not the likelihood of any condition."
+    )
+    return "\n".join(lines)
+
+
+async def respond(request: ChatRequest, safety: SafetyAssessment) -> ChatResponse:
+    started = time.perf_counter()
+    retrieval = await retrieve(request.query, request.limit)
+    documents = retrieval.documents
+
+    if not documents:
+        return ChatResponse(
+            chatbot_id="semantic",
+            algorithm_name=ALGORITHM_NAME,
+            algorithm_short=ALGORITHM_SHORT,
+            user_query=request.query,
+            response_text=(
+                "No medical documents were retrieved from the configured APIs, so MunGPT "
+                "Semantic has no context to ground an answer. Check the API Sources page for "
+                "provider status."
+            ),
+            urgency_level=safety.urgency,
+            safety_flags=safety.flags,
+            processing_time_ms=int((time.perf_counter() - started) * 1000),
+            api_latency_ms=retrieval.api_latency_ms,
+            confidence_explanation="No retrieval context; semantic ranking was not possible.",
+            safety_message=safety.message,
+            safety_reasoning=safety.reasoning,
+            source_statuses=retrieval.sources,
+            generation_status="no_context",
+            detail=AlgorithmDetail(
+                preprocessing={
+                    "embedding_model": settings.embedding_model,
+                    "documents": 0,
+                    "retrieval_terms": retrieval.terms,
+                },
+                notes=["Retrieval returned zero documents; no embedding or generation was run."],
+            ),
+        )
+
+    query_vector = (await _embed_async([request.query]))[0]
+    document_vectors = await _embed_async([_document_text(document) for document in documents])
+    ranked = _rank(query_vector, document_vectors, documents)
+
+    top_k = min(settings.semantic_top_k, len(ranked))
+    selected = [item for item in ranked[:top_k] if item.score >= settings.semantic_threshold]
+    if not selected:
+        selected = ranked[: min(2, len(ranked))]
+
+    context = _context_block(selected)
+    generated, generation_status = await _call_llm(request.query, safety, context)
+    response_text = generated or _fallback_text(selected, settings.semantic_threshold)
+
+    urgency = combine_urgency(safety.urgency, Urgency.NON_EMERGENCY)
+
+    return ChatResponse(
+        chatbot_id="semantic",
+        algorithm_name=ALGORITHM_NAME,
+        algorithm_short=ALGORITHM_SHORT,
+        user_query=request.query,
+        response_text=response_text,
+        urgency_level=urgency,
+        safety_flags=safety.flags,
+        retrieved_sources=[item.document for item in selected],
+        relevance_scores=[item.score for item in selected],
+        processing_time_ms=int((time.perf_counter() - started) * 1000),
+        api_latency_ms=retrieval.api_latency_ms,
+        confidence_explanation=(
+            f"Semantic similarity over {len(documents)} retrieved documents using "
+            f"{settings.embedding_model}. Similarity measures meaning overlap; it does not "
+            "establish clinical relevance, correctness or disease probability. "
+            + (
+                "The answer was generated by an LLM grounded in the retrieved context and may "
+                "still contain unsupported statements."
+                if generated
+                else "No LLM was used, so the response is an extractive summary of retrieved text."
+            )
+        ),
+        safety_message=safety.message,
+        safety_reasoning=safety.reasoning,
+        source_statuses=retrieval.sources,
+        detail=AlgorithmDetail(
+            preprocessing={
+                "embedding_model": settings.embedding_model,
+                "embedding_dimensions": int(query_vector.shape[0]),
+                "documents_embedded": len(documents),
+                "top_k": top_k,
+                "threshold": settings.semantic_threshold,
+                "selected_context": [item.document.id for item in selected],
+                "generation_status": generation_status,
+                "llm_provider": settings.llm_provider if settings.llm_configured else None,
+                "llm_model": settings.llm_model if settings.llm_configured else None,
+                "temperature": settings.llm_temperature if settings.llm_configured else None,
+            },
+            ranking=[item.model_copy(update={"rank": i + 1}) for i, item in enumerate(ranked[:6])],
+            rules=[],
+            retrieval_terms=retrieval.terms,
+            notes=[
+                "The embedding model is a general-purpose sentence transformer, not a medically validated model.",
+                "Embeddings are computed per request over live retrieved documents.",
+                "If generation is unavailable the response is clearly labelled as retrieval-only.",
+            ],
+        ),
+        generated_by_llm=bool(generated),
+        llm_provider=settings.llm_provider if generated else None,
+        llm_model=settings.llm_model if generated else None,
+        generation_status=generation_status,
+    )
