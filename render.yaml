@@ -1,0 +1,28 @@
+# Render blueprint for the MunGPT FastAPI service.
+# Netlify hosts the UI; this hosts the Python API it calls.
+#
+# 1. Push this repo to GitHub.
+# 2. Render → New → Blueprint → select the repo.
+# 3. Set MUNGPT_CORS_ORIGINS to your Netlify URL (e.g. https://mungpt.netlify.app).
+# 4. In Netlify set VITE_API_BASE to the Render URL and redeploy the site.
+
+services:
+  - type: web
+    name: mungpt-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: MUNGPT_ENV
+        value: production
+      - key: MUNGPT_CORS_ORIGINS
+        sync: false
+      - key: MUNGPT_EMBEDDING_MODEL
+        value: sentence-transformers/all-MiniLM-L6-v2
+      - key: HF_HOME
+        value: /app/data/hf-cache
+      - key: MUNGPT_LLM_API_KEY
+        sync: false

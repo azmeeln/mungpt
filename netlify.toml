@@ -1,0 +1,24 @@
+[build]
+  command = "cd frontend && npm ci && npm run build"
+  publish = "frontend/dist"
+
+[functions]
+  directory = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# The FastAPI service is not deployable to Netlify (Python + ONNX runtime).
+# Until a backend URL is configured, /api/* returns an explicit JSON 503 so the
+# UI degrades cleanly instead of receiving index.html for JSON requests.
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api-offline"
+  status = 200
+  force = true
+
+# SPA fallback
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

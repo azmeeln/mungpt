@@ -9,3 +9,6 @@ data/*.db
 .DS_Store
 *.log
 .pytest_cache/
+
+# Local Netlify folder
+.netlify
