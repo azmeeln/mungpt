@@ -7,6 +7,7 @@ configured the chatbot degrades to retrieval-only summaries and says so plainly.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 import time
 from threading import Lock
@@ -36,6 +37,14 @@ logger = logging.getLogger("mungpt.semantic")
 _model: TextEmbedding | None = None
 _model_lock = Lock()
 
+# Embedding text is short on purpose: retrieval relevance is decided by the
+# title and opening sentences, and every extra character costs CPU. On a
+# 0.1-vCPU host (Render free) the difference between 1,400 and 320 characters
+# per document is the difference between a ~35 s and a single-digit response.
+EMBED_CHAR_LIMIT = 320
+_EMBED_CACHE_LIMIT = 3000
+_embed_cache: dict[str, np.ndarray] = {}
+
 
 def get_model() -> TextEmbedding:
     global _model
@@ -54,12 +63,28 @@ def _embed(texts: list[str]) -> np.ndarray:
     return matrix / np.clip(norms, 1e-9, None)
 
 
+def _cache_key(text: str) -> str:
+    return hashlib.sha1(text.encode("utf-8")).hexdigest()
+
+
+def _embed_cached(texts: list[str]) -> np.ndarray:
+    """Embed only cache misses; returns a matrix aligned with ``texts``."""
+    missing = [text for text in texts if _cache_key(text) not in _embed_cache]
+    if missing:
+        vectors = _embed(missing)
+        for text, vector in zip(missing, vectors):
+            if len(_embed_cache) >= _EMBED_CACHE_LIMIT:
+                _embed_cache.pop(next(iter(_embed_cache)))
+            _embed_cache[_cache_key(text)] = vector
+    return np.vstack([_embed_cache[_cache_key(text)] for text in texts])
+
+
 async def _embed_async(texts: list[str]) -> np.ndarray:
-    return await asyncio.to_thread(_embed, texts)
+    return await asyncio.to_thread(_embed_cached, texts)
 
 
 def _document_text(document: MedicalDocument) -> str:
-    return f"{document.title}. {document.summary}"
+    return truncate(f"{document.title}. {document.summary}", EMBED_CHAR_LIMIT)
 
 
 def _rank(
@@ -246,6 +271,8 @@ async def respond(request: ChatRequest, safety: SafetyAssessment) -> ChatRespons
                 "embedding_model": settings.embedding_model,
                 "embedding_dimensions": int(query_vector.shape[0]),
                 "documents_embedded": len(documents),
+                "embed_char_limit": EMBED_CHAR_LIMIT,
+                "embedding_cache_entries": len(_embed_cache),
                 "top_k": top_k,
                 "threshold": settings.semantic_threshold,
                 "selected_context": [item.document.id for item in selected],
