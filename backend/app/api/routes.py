@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import time
 from datetime import datetime, timezone
 
@@ -26,6 +27,7 @@ from app.services import chat_service, retrieval
 
 logger = logging.getLogger("mungpt.api")
 router = APIRouter(prefix="/api")
+STARTED_AT = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 @router.get("/health", response_model=HealthResponse)
@@ -38,6 +40,8 @@ async def health() -> HealthResponse:
         llm_configured=settings.llm_configured,
         embedding_model=settings.embedding_model,
         database="sqlite",
+        started_at=STARTED_AT,
+        pid=os.getpid(),
     )
 
 

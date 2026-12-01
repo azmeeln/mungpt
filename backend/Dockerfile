@@ -5,13 +5,19 @@ FROM python:3.13-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     MUNGPT_DB_PATH=/app/data/mungpt.db \
-    HF_HOME=/app/data/hf-cache \
+    HF_HOME=/opt/hf-cache \
+    OMP_NUM_THREADS=1 \
     MUNGPT_ENV=production
 
 WORKDIR /app
 
 COPY requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
+
+# Bake the embedding model into the image. Without this, every cold start and
+# every container restart re-downloads ~90 MB before the first semantic answer
+# (observed as 40-49 s responses on Render's free tier).
+RUN python -c "from fastembed import TextEmbedding; TextEmbedding(model_name='sentence-transformers/all-MiniLM-L6-v2')"
 
 COPY . .
 RUN mkdir -p /app/data

@@ -168,6 +168,8 @@ class HealthResponse(BaseModel):
     llm_configured: bool
     embedding_model: str
     database: str
+    started_at: str | None = None
+    pid: int | None = None
 
 
 class SourceHealthResponse(BaseModel):
