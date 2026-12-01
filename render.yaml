@@ -10,7 +10,8 @@ services:
   - type: web
     name: mungpt-api
     runtime: docker
-    dockerfilePath: ./Dockerfile
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
     plan: free
     region: singapore
     healthCheckPath: /api/health
@@ -22,6 +23,8 @@ services:
         sync: false
       - key: MUNGPT_EMBEDDING_MODEL
         value: sentence-transformers/all-MiniLM-L6-v2
+      - key: MUNGPT_RETRIEVAL_LIMIT
+        value: "10"
       - key: HF_HOME
         value: /app/data/hf-cache
       - key: MUNGPT_LLM_API_KEY
