@@ -91,24 +91,32 @@ export default function Settings() {
         </div>
 
         <div className="mt-5 pt-4 border-t" style={{ borderColor: 'var(--border)' }}>
-          {!confirming ? (
-            <button className="btn btn-ghost !py-2 text-xs" onClick={() => setConfirming(true)}>
-              <Trash2 size={13} /> Clear evaluation records
-            </button>
-          ) : (
-            <div className="rounded-xl border p-3.5" style={{ borderColor: 'rgba(239,68,68,.35)', background: 'rgba(239,68,68,.06)' }}>
-              <p className="text-xs flex items-start gap-2">
-                <AlertTriangle size={14} style={{ color: 'var(--danger)' }} className="mt-0.5 shrink-0" />
-                This permanently deletes all recorded interactions and relevance judgments. Charts will
-                return to an empty state.
-              </p>
-              <div className="flex gap-2 mt-3">
-                <button className="btn btn-primary !py-1.5 text-xs" onClick={clearData} disabled={clearing}>
-                  {clearing ? 'Clearing…' : 'Yes, delete records'}
-                </button>
-                <button className="btn btn-ghost !py-1.5 text-xs" onClick={() => setConfirming(false)}>Cancel</button>
+          {config?.allow_data_reset ? (
+            !confirming ? (
+              <button className="btn btn-ghost !py-2 text-xs" onClick={() => setConfirming(true)}>
+                <Trash2 size={13} /> Clear evaluation records
+              </button>
+            ) : (
+              <div className="rounded-xl border p-3.5" style={{ borderColor: 'rgba(239,68,68,.35)', background: 'rgba(239,68,68,.06)' }}>
+                <p className="text-xs flex items-start gap-2">
+                  <AlertTriangle size={14} style={{ color: 'var(--danger)' }} className="mt-0.5 shrink-0" />
+                  This permanently deletes all recorded interactions and relevance judgments. Charts will
+                  return to an empty state.
+                </p>
+                <div className="flex gap-2 mt-3">
+                  <button className="btn btn-primary !py-1.5 text-xs" onClick={clearData} disabled={clearing}>
+                    {clearing ? 'Clearing…' : 'Yes, delete records'}
+                  </button>
+                  <button className="btn btn-ghost !py-1.5 text-xs" onClick={() => setConfirming(false)}>Cancel</button>
+                </div>
               </div>
-            </div>
+            )
+          ) : (
+            <p className="text-[0.74rem] muted flex items-start gap-2">
+              <Lock size={13} className="mt-0.5 shrink-0" />
+              Evaluation data reset is disabled on this deployment. Records are read-only for visitors;
+              an operator can enable it with <code className="mono">MUNGPT_ALLOW_DATA_RESET=true</code>.
+            </p>
           )}
           {notice && <p className="text-[0.74rem] muted mt-3">{notice}</p>}
         </div>

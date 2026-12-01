@@ -132,6 +132,14 @@ async def create_judgment(request: JudgmentRequest) -> dict:
 
 @router.delete("/evaluation")
 async def clear_evaluation() -> dict:
+    if not settings.allow_data_reset:
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                "Evaluation data reset is disabled on this deployment. Set "
+                "MUNGPT_ALLOW_DATA_RESET=true on the server to enable it."
+            ),
+        )
     store.clear()
     return {"status": "cleared"}
 

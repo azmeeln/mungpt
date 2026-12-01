@@ -104,3 +104,23 @@ def test_unknown_chatbot_rejected():
 def test_short_query_rejected():
     response = client.post("/api/chat/rule_based", json={"query": "a"})
     assert response.status_code == 422
+
+
+def test_data_reset_disabled_when_flag_off(monkeypatch):
+    class LockedSettings:
+        allow_data_reset = False
+
+    monkeypatch.setattr("app.api.routes.settings", LockedSettings())
+    response = client.delete("/api/evaluation")
+    assert response.status_code == 403
+    assert "disabled" in response.json()["detail"]
+
+
+def test_data_reset_allowed_when_flag_on(monkeypatch):
+    class OpenSettings:
+        allow_data_reset = True
+
+    monkeypatch.setattr("app.api.routes.settings", OpenSettings())
+    response = client.delete("/api/evaluation")
+    assert response.status_code == 200
+    assert response.json()["status"] == "cleared"

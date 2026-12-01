@@ -70,6 +70,13 @@ class Settings:
     db_path: str = os.getenv("MUNGPT_DB_PATH", str(BASE_DIR / "data" / "mungpt.db"))
     persist_conversations: bool = _bool("MUNGPT_PERSIST_CONVERSATIONS", False)
 
+    # Destructive evaluation reset. Off by default in production so a public
+    # deployment cannot have its research data wiped by a visitor.
+    allow_data_reset: bool = _bool(
+        "MUNGPT_ALLOW_DATA_RESET",
+        os.getenv("MUNGPT_ENV", "development").strip().lower() != "production",
+    )
+
     cors_origins: tuple[str, ...] = field(
         default_factory=lambda: tuple(
             origin.strip()
@@ -103,6 +110,7 @@ class Settings:
                 "region": self.emergency_region,
             },
             "privacy": {"persist_conversations": self.persist_conversations},
+            "allow_data_reset": self.allow_data_reset,
         }
 
 

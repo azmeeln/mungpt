@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>MunGPT — Platform Guide</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --ink: #0c2338;
+    --muted: #5a7391;
+    --line: #dde8f7;
+    --accent: #3b76f6;
+    --teal: #0fa898;
+    --violet: #7c5cf0;
+    --soft: #f4f8ff;
+  }
+  * { box-sizing: border-box; }
+  html { background: #eef3fb; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    font-size: 10.4pt;
+    line-height: 1.58;
+    color: var(--ink);
+    background: #eef3fb;
+  }
+  .page {
+    width: 210mm;
+    padding: 16mm 16mm 12mm;
+    margin: 8mm auto;
+    background: #fff;
+    box-shadow: 0 12px 40px -24px rgba(12, 35, 56, 0.45);
+    position: relative;
+  }
+  .page.cover { min-height: 297mm; padding: 0; }
+  h1, h2, h3, h4 { line-height: 1.22; letter-spacing: -0.015em; margin: 0 0 6px; }
+  h2 { font-size: 17pt; margin-top: 0; }
+  h3 { font-size: 12.4pt; margin-top: 16px; }
+  h4 { font-size: 10.6pt; margin-top: 12px; color: var(--ink); }
+  p { margin: 0 0 8px; }
+  ul, ol { margin: 0 0 9px; padding-left: 16px; }
+  li { margin-bottom: 3px; }
+  strong { font-weight: 650; }
+  .muted { color: var(--muted); }
+  .small { font-size: 9pt; }
+  .kicker {
+    font-size: 7.6pt; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--teal); margin-bottom: 4px;
+  }
+  .rule { height: 1px; background: var(--line); margin: 12px 0 14px; }
+  code, .mono { font-family: "Cascadia Mono", Consolas, "SF Mono", monospace; font-size: 8.8pt; }
+  code { background: var(--soft); padding: 1px 4px; border-radius: 3px; }
+  pre {
+    background: #0f172b; color: #e6eefc; padding: 10px 12px; border-radius: 8px;
+    font-size: 8.4pt; line-height: 1.45; overflow-x: auto; margin: 8px 0 12px;
+  }
+  pre code { background: none; padding: 0; color: inherit; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 9pt; }
+  th, td { text-align: left; padding: 5px 7px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--soft); font-weight: 650; font-size: 8.6pt; letter-spacing: 0.02em; }
+  figure { margin: 10px 0 14px; page-break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid var(--line); border-radius: 6px; display: block; }
+  figcaption { font-size: 8.2pt; color: var(--muted); margin-top: 4px; }
+  .callout {
+    border-left: 3px solid var(--accent); background: var(--soft);
+    padding: 9px 12px; border-radius: 0 8px 8px 0; margin: 10px 0;
+  }
+  .callout.warn { border-left-color: #d98a1a; background: #fdf7ec; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; }
+  .card h4 { margin-top: 0; }
+  .tag {
+    display: inline-block; font-size: 7.4pt; font-weight: 700; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--accent); background: rgba(59,118,246,0.1);
+    padding: 1px 6px; border-radius: 99px; margin-right: 4px;
+  }
+  /* cover */
+  .cover { display: flex; flex-direction: column; justify-content: space-between; padding: 0; overflow: hidden; }
+  .cover-band {
+    background:
+      radial-gradient(120% 120% at 8% 0%, rgba(96,156,255,0.85) 0%, transparent 58%),
+      radial-gradient(90% 100% at 92% 8%, rgba(96,224,205,0.7) 0%, transparent 60%),
+      radial-gradient(90% 90% at 62% 108%, rgba(186,165,255,0.8) 0%, transparent 62%),
+      linear-gradient(140deg, #ffffff 0%, #eaf3ff 45%, #f7f2ff 100%);
+    padding: 26mm 18mm 18mm;
+    border-bottom: 1px solid var(--line);
+  }
+  .cover-mark { width: 54px; height: 54px; margin-bottom: 18px; }
+  .cover h1 { font-size: 33pt; letter-spacing: -0.03em; margin: 0 0 8px; }
+  .cover .tagline { font-size: 13pt; color: #26476b; max-width: 135mm; }
+  .cover-body { padding: 14mm 18mm 18mm; }
+  .meta { display: grid; grid-template-columns: 34mm 1fr; gap: 6px 10px; font-size: 9.4pt; }
+  .meta dt { color: var(--muted); }
+  .meta dd { margin: 0; }
+  .toc { columns: 2; column-gap: 12mm; font-size: 9.6pt; }
+  .toc div { margin-bottom: 5px; break-inside: avoid; }
+  .toc span { color: var(--muted); }
+  .footer {
+    margin-top: 14px; padding-top: 5px;
+    border-top: 1px solid var(--line);
+    font-size: 7.6pt; color: var(--muted);
+    display: flex; justify-content: space-between;
+  }
+  @page { size: A4; margin: 0; }
+  @media print {
+    html, body { background: #fff; }
+    .page {
+      margin: 0; box-shadow: none; width: 210mm; min-height: 0;
+      padding: 16mm 16mm 12mm;
+      page-break-before: always;
+    }
+    .page.cover { min-height: 297mm; padding: 0; }
+    .page:first-child { page-break-before: auto; }
+    a { color: inherit; text-decoration: none; }
+    h2, h3, h4 { page-break-after: avoid; }
+    table, figure, pre, .callout { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<section class="page cover">
+  <div class="cover-band">
+    <svg class="cover-mark" viewBox="0 0 64 64" aria-hidden="true">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#0fa898"/><stop offset="1" stop-color="#3b76f6"/>
+      </linearGradient></defs>
+      <rect width="64" height="64" rx="16" fill="#fff" stroke="#dde8f7"/>
+      <path d="M32 9c3 0 5 2 5 5v8h8c3 0 5 2 5 5s-2 5-5 5h-8v8c0 3-2 5-5 5s-5-2-5-5v-8h-8c-3 0-5-2-5-5s2-5 5-5h8v-8c0-3 2-5 5-5z" fill="url(#g)"/>
+      <circle cx="32" cy="32" r="3.4" fill="#fff"/>
+    </svg>
+    <div class="kicker" style="color:#0b7f74">Platform guide · technical report companion</div>
+    <h1>MunGPT</h1>
+    <p class="tagline">Intelligent Healthcare. Powered by AI.<br/>
+      An AI-powered healthcare chatbot research platform comparing rule-based, statistical
+      and semantic approaches to medical information retrieval.</p>
+  </div>
+  <div class="cover-body">
+    <dl class="meta">
+      <dt>Document</dt><dd>Platform guide for the Final Year Project report</dd>
+      <dt>Prepared by</dt><dd>Azmeel Naim Bin Shahrul Nezam</dd>
+      <dt>Live system</dt><dd>https://mungpt.netlify.app &nbsp;·&nbsp; API https://mungpt-api.onrender.com</dd>
+      <dt>Source</dt><dd>github.com/azmeeln/mungpt</dd>
+      <dt>Stack</dt><dd>React 19 · Vite · Tailwind 4 · FastAPI · scikit-learn · fastembed (ONNX) · SQLite</dd>
+      <dt>Data sources</dt><dd>MedlinePlus · NLM Clinical Tables · openFDA · PubMed · MedlinePlus Connect</dd>
+    </dl>
+    <div class="rule"></div>
+    <div class="callout warn">
+      <strong>Scope statement.</strong> MunGPT is an academic research prototype. It provides
+      healthcare information and preliminary symptom guidance only. It is not a medical device,
+      does not diagnose, does not prescribe, and is not clinically validated. Emergency cases must
+      be directed to local emergency services (default 999, Malaysia).
+    </div>
+  </div>
+  <div class="footer"><span>MunGPT — Platform Guide</span><span>MunGPT · academic research prototype</span></div>
+</section>
+
+<!-- CONTENTS + SUMMARY -->
+<section class="page">
+  <div class="kicker">Contents</div>
+  <h2>What this document covers</h2>
+  <div class="toc">
+    <div><strong>1.</strong> Purpose and research framing</div>
+    <div><strong>2.</strong> System architecture</div>
+    <div><strong>3.</strong> The three algorithms</div>
+    <div><strong>4.</strong> Shared retrieval layer</div>
+    <div><strong>5.</strong> Safety engine</div>
+    <div><strong>6.</strong> Interface, section by section</div>
+    <div><strong>7.</strong> Evaluation methodology</div>
+    <div><strong>8.</strong> Deployment topology</div>
+    <div><strong>9.</strong> Limitations</div>
+    <div><strong>10.</strong> Reproducing the system</div>
+    <div><strong>A.</strong> API reference (appendix)</div>
+  </div>
+
+  <div class="rule"></div>
+
+  <h2>1. Purpose and research framing</h2>
+  <p>
+    MunGPT is a web platform that answers healthcare questions through three
+    <em>independent</em> natural-language strategies and measures the difference between them. It is
+    built as a controlled comparison rather than a single chatbot: the retrieval layer, the safety
+    engine, the response schema and the measurement store are shared, so any difference observed
+    belongs to the algorithm, not to the data or the pipeline.
+  </p>
+  <div class="two">
+    <div class="card">
+      <h4>Research question</h4>
+      <p class="small">Does the choice of language-understanding strategy — explicit rules, sparse
+      lexical retrieval, or dense semantic retrieval — change what a healthcare information system
+      can retrieve, explain, and safely refuse?</p>
+    </div>
+    <div class="card">
+      <h4>Controlled variables</h4>
+      <p class="small">Identical query, identical retrieval fan-out, identical document pool (single-flight),
+      identical safety classification, identical response schema and evaluation store.</p>
+    </div>
+  </div>
+
+  <h3>1.1 What the platform deliberately is not</h3>
+  <ul class="small">
+    <li>Not a diagnostic system: no ground-truth labels exist for free-text queries and none were invented.</li>
+    <li>Not a dataset experiment: there is no CSV, no Kaggle corpus, no static disease table. Content is retrieved live.</li>
+    <li>Not trained: TF-IDF is fitted per request; the transformer and any LLM are used for inference only.</li>
+    <li>Not a clinical claim: retrieval metrics are not accuracy, and similarity is not probability.</li>
+  </ul>
+  <div class="footer"><span>MunGPT — Platform Guide</span><span>MunGPT · academic research prototype</span></div>
+</section>
+
+<!-- ARCHITECTURE -->
+<section class="page">
+  <div class="kicker">Section 2</div>
+  <h2>2. System architecture</h2>
+  <p>Two deployable units and one data store:</p>
+<pre><code>Browser (React SPA, Netlify CDN)
+   │  fetch  https://mungpt-api.onrender.com/api/…
+   ▼
+FastAPI  (Render container, python:3.13-slim)
+   ├── middleware: CORS allow-list · security headers · rate limit 40 POST/min/IP
+   ├── safety/engine.py          red flags, negation, urgency   (runs first)
+   ├── services/retrieval.py     fan-out · normalise · dedupe · TTL cache · single-flight
+   ├── algorithms/rule_based     expert system + decision tree
+   ├── algorithms/tfidf          TF-IDF + cosine similarity
+   ├── algorithms/semantic_rag   MiniLM embeddings (+ optional LLM)
+   └── database/store.py         SQLite: interactions + judgments
+</code></pre>
+  <h3>2.1 Request lifecycle</h3>
+  <ol class="small">
+    <li><strong>Validation.</strong> Pydantic enforces <code>query</code> length 2–1200 characters.</li>
+    <li><strong>Safety.</strong> The shared engine classifies urgency before any retrieval happens.</li>
+    <li><strong>Retrieval.</strong> One service queries five providers concurrently, normalises each record into the same document schema, de-duplicates by source and title, and shares the result across callers (<em>single-flight</em>) so a comparison does not fetch the same documents three times.</li>
+    <li><strong>Algorithm.</strong> Exactly one implementation ranks/selections documents and composes the response.</li>
+    <li><strong>Reconciliation.</strong> <code>combine_urgency()</code> lets the algorithm raise urgency but never lower it.</li>
+    <li><strong>Recording.</strong> Timings, document ids, scores, urgency and message hash are written to SQLite; the query text is not stored by default.</li>
+  </ol>
+
+  <h3>2.2 Design decisions worth defending</h3>
+  <table>
+    <tr><th style="width:32%">Decision</th><th>Rationale</th></tr>
+    <tr><td>Retrieval as a shared service</td><td>Fair comparison requires one document pool; algorithms differ only in representation and ranking.</td></tr>
+    <tr><td>Single-flight coalescing</td><td>Three concurrent algorithm calls must not triple upstream traffic or distort the latency being measured.</td></tr>
+    <tr><td>Safety before generation</td><td>An emergency classification cannot be overridden by a fluent model response.</td></tr>
+    <tr><td>Graceful degradation</td><td>Provider failure returns <code>degraded</code>/<code>unavailable</code> with a per-source status instead of fabricated results.</td></tr>
+    <tr><td>No conversation persistence</td><td>Health text is the most sensitive data class; only a hash and measurements are retained.</td></tr>
+  </table>
+  <div class="footer"><span>MunGPT — Platform Guide</span><span>MunGPT · academic research prototype</span></div>
+</section>
+
+<!-- ALGORITHMS -->
+<section class="page">
+  <div class="kicker">Section 3</div>
+  <h2>3. The three algorithms</h2>
+
+  <h3>3.1 Rule-based expert system <span class="tag">symbolic AI</span></h3>
+  <p>A curated knowledge base of 40 symptom concepts (with synonyms and body system), 14 specific
+  cluster rules, 4 fallback rules and 6 context modifiers. Extraction is negation-aware: a negator
+  opens a three-token forward window that stops at contrast words, so <em>“no fever but a cough”</em>
+  negates fever only. Triage is a decision tree:</p>
+<pre><code>S1 safety urgency      (shared engine)
+S2 symptom extraction  (present / denied counts)
+S3 cluster rules       (specific first; fallback only if none fired)
+S4 triage              max(safety urgency, cluster urgency)</code></pre>
+  <p class="small">Output includes every fired rule id, its evidence and its effect — the explainability
+  evidence for the report. The rule base fails closed: unknown wording yields “insufficient information”
+  rather than a guess.</p>
+
+  <h3>3.2 TF-IDF + cosine similarity <span class="tag">statistical NLP</span></h3>
+  <p>Corpus = documents retrieved for that request. Both query and documents are normalised,
+  stop-worded with a medical-aware list, and suffix-stemmed. Weights follow sklearn’s formulation:</p>
+<pre><code>tf(t,d) = 1 + log count(t,d)              (sublinear_tf=True)
+idf(t)  = ln((1+n) / (1+df(t))) + 1       (smooth_idf=True)
+w(t,d)  = tf(t,d) × idf(t)                (n-grams 1–2, ≤4000 features)
+sim(q,d)= cos(θ) = q·d / (‖q‖‖d‖)         (rows L2-normalised)</code></pre>
+  <p class="small">Documents below 0.08 are not cited. Out-of-vocabulary query terms are reported in the
+  NLP panel because they contribute exactly zero — a measured limitation, not a hidden one.</p>
+
+  <h3>3.3 Sentence embeddings + RAG <span class="tag">neural NLP</span></h3>
+  <p>Query and documents are embedded with <code>all-MiniLM-L6-v2</code> (6-layer transformer, ~22M
+  parameters, 384 dimensions) served through ONNX Runtime. Cosine similarity selects the top-k
+  (default 4) above a 0.18 threshold; that context is passed to an optional OpenAI-compatible LLM whose
+  system prompt forbids diagnosis and dosage advice and requires <code>[n]</code> citations. Without a
+  key the engine returns a labelled extractive summary and reports
+  <code>generation_status: not_configured</code>.</p>
+  <div class="callout small">
+    <strong>RAG in one paragraph.</strong> Retrieval-Augmented Generation supplies external passages at
+    question time instead of relying on memorised parameters, which makes answers current, citable and
+    checkable. MunGPT builds the corpus per request from live medical APIs — there is no persistent
+    vector index — so the “index” is ephemeral and always fresh.
+  </div>
+
+  <h3>3.4 Comparative behaviour</h3>
+  <table>
+    <tr><th>Dimension</th><th>Rule-based</th><th>TF-IDF</th><th>Semantic</th></tr>
+    <tr><td>Representation</td><td>Curated concepts</td><td>Sparse term vectors</td><td>Dense 384-d vectors</td></tr>
+    <tr><td>Ranking</td><td>Rule scores</td><td>Cosine</td><td>Cosine</td></tr>
+    <tr><td>Negation</td><td>Explicit windows</td><td>None</td><td>Implicit</td></tr>
+    <tr><td>Unseen wording</td><td>Fails closed</td><td>Scores zero</td><td>Generalises</td></tr>
+    <tr><td>Compute</td><td>Negligible</td><td>Low</td><td>Embedding inference</td></tr>
+    <tr><td>Failure mode</td><td>Coverage gap</td><td>Vocabulary gap</td><td>Semantic drift / cost</td></tr>
+  </table>
+  <div class="footer"><span>MunGPT — Platform Guide</span><span>MunGPT · academic research prototype</span></div>
+</section>
+
+<!-- RETRIEVAL + SAFETY -->
+<section class="page">
+  <div class="kicker">Section 4</div>
+  <h2>4. Shared retrieval layer</h2>
+  <table>
+    <tr><th>Provider</th><th>Contribution</th><th>Failure handling</th></tr>
+    <tr><td>MedlinePlus (NLM)</td><td>Health topics, patient education</td><td>One query per extracted term, merged</td></tr>
+    <tr><td>NLM Clinical Tables</td><td>Condition terminology</td><td>Single-term JSON lookup</td></tr>
+    <tr><td>openFDA</td><td>Drug labels, adverse-event counts</td><td>404 = “no records”, not an outage</td></tr>
+    <tr><td>PubMed (E-utilities)</td><td>Literature metadata</td><td>AND search, then OR fallback</td></tr>
+    <tr><td>MedlinePlus Connect</td><td>Clinical code → education</td><td>Requires an explicit ICD-10 code; never guessed</td></tr>
+  </table>
+  <p class="small">Every integration implements a timeout, retry with exponential backoff,
+  <code>Retry-After</code> handling (capped at 10 s), TTL caching (900 s), response validation and
+  normalisation into one schema: <code>source · title · summary · url · kind · retrieved_at</code>.</p>
+
+  <h3>4.1 Why search terms are extracted first</h3>
+  <p class="small">Medical APIs rank single concepts far better than natural sentences. The query is
+  normalised, stop-worded and reduced to at most four content terms; each provider receives the form it
+  handles best. This is itself a finding: retrieval quality depends on query construction as much as on
+  the ranking algorithm.</p>
+
+  <div class="rule"></div>
+
+  <div class="kicker">Section 5</div>
+  <h2>5. Safety engine</h2>
+  <p>Thirteen emergency rules (cardiac, stroke, respiratory, anaphylaxis, bleeding, consciousness,
+  self-harm, obstetric), four urgent rules and five combination rules that require two independent
+  findings. Matching is phrase-based and negation-aware; numeric clinical thresholds are not invented.</p>
+  <table>
+    <tr><th>Behaviour</th><th>Implementation</th></tr>
+    <tr><td>Escalation</td><td>Emergency → fixed message + configured number (999) before any algorithm text</td></tr>
+    <tr><td>Non-overridable</td><td><code>combine_urgency()</code> takes the maximum of safety and algorithm urgency</td></tr>
+    <tr><td>Negation</td><td>“no chest pain” suppresses the cardiac rule; negated terms are listed for audit</td></tr>
+    <tr><td>Recording</td><td>Flags, urgency and escalation are stored for the safety evaluation</td></tr>
+  </table>
+  <div class="callout warn small">
+    A finite rule set cannot enumerate every presentation. A missed escalation is a known failure mode and
+    is documented in the limitations section rather than hidden.
+  </div>
+  <div class="footer"><span>MunGPT — Platform Guide</span><span>MunGPT · academic research prototype</span></div>
+</section>
+
+<!-- INTERFACE -->
+<section class="page">
+  <div class="kicker">Section 6</div>
+  <h2>6. Interface, section by section</h2>
+
+  <h3>6.1 Landing page</h3>
+  <figure>
+    <img src="/guide/01-landing.jpg" alt="MunGPT landing page" />
+    <figcaption>The hero states the research question; the DNA artwork is decorative (aria-hidden) and
+    carries no clinical meaning. The statistics strip reports structural facts, not performance claims.</figcaption>
+  </figure>
+  <p class="small">Sections: hero → three algorithm cards → five-step pipeline → research comparison table
+  → API sources → safety and limitations → footer with attribution and disclaimer.</p>
+
+  <h3>6.2 Dashboard</h3>
+  <figure>
+    <img src="/guide/02-dashboard.jpg" alt="MunGPT dashboard" />
+    <figcaption>Live status from <code>/api/health</code>, <code>/api/sources</code> and
+    <code>/api/evaluation/summary</code>. When the store is empty the page shows an empty state instead of
+    illustrative numbers.</figcaption>
+  </figure>
+  <div class="footer"><span>MunGPT — Platform Guide</span><span>MunGPT · academic research prototype</span></div>
+</section>
+
+<section class="page">
+  <h3>6.3 Chat surfaces</h3>
+  <figure>
+    <img src="/guide/03-rule-based.jpg" alt="Rule-based chat with decision path" />
+    <figcaption>Rule-based chat with the decision path expanded: tree stages, fired rule ids, evidence and
+    ranked references.</figcaption>
+  </figure>
+  <p class="small">All three surfaces share the message shell (timestamps, auto-scroll, Enter/Shift+Enter,
+  retry, copy, sources, persistent disclaimer) and differ in the analysis panel: decision trace (rules),
+  term weights and OOV diagnostics (TF-IDF), embedding and generation status (semantic).</p>
+
+  <h3>6.4 Compare AI</h3>
+  <figure>
+    <img src="/guide/04-compare.jpg" alt="Three-way comparison" />
+    <figcaption>One query, three independent executions, shared document pool. Latency, source count,
+    urgency and safety agreement are measured, not estimated.</figcaption>
+  </figure>
+  <div class="footer"><span>MunGPT — Platform Guide</span><span>MunGPT · academic research prototype</span></div>
+</section>
+
+<section class="page">
+  <h3>6.5 Research analytics</h3>
+  <figure>
+    <img src="/guide/05-analytics.jpg" alt="Research analytics dashboard" />
+    <figcaption>Operational metrics are automatic; Precision@K, MRR and nDCG appear only after a human
+    records relevance judgments. The methodology note states that clinical accuracy is not measured.</figcaption>
+  </figure>
+
+  <h3>6.6 API sources</h3>
+  <figure>
+    <img src="/guide/06-sources.jpg" alt="API source health" />
+    <figcaption>Each provider is probed live; status reflects an actual response, never an assumption.</figcaption>
+  </figure>
+  <div class="footer"><span>MunGPT — Platform Guide</span><span>MunGPT · academic research prototype</span></div>
+</section>
+
+<!-- EVALUATION -->
+<section class="page">
+  <div class="kicker">Section 7</div>
+  <h2>7. Evaluation methodology</h2>
+  <table>
+    <tr><th>Metric class</th><th>Source</th><th>When shown</th></tr>
+    <tr><td>Latency, document counts, urgency</td><td>recorded per request</td><td>always, if records exist</td></tr>
+    <tr><td>Precision@K, MRR, nDCG</td><td>human judgments</td><td>only when judgments exist</td></tr>
+    <tr><td>Clinical accuracy / sensitivity</td><td>—</td><td>never claimed</td></tr>
+  </table>
+  <p class="small">
+    <strong>Precision@K</strong> = relevant retrieved ÷ retrieved. <strong>MRR</strong> = 1 / rank of the first
+    relevant document. <strong>nDCG</strong> = DCG over graded relevance ÷ ideal DCG for the same run.
+    Because each interaction stores its own document ids, judgments never leak across algorithms or runs.
+  </p>
+  <h3>7.1 Procedure</h3>
+  <ol class="small">
+    <li>Run the fixed three-query benchmark (all algorithms, recorded).</li>
+    <li>Open <em>Recorded interactions</em> and mark relevant documents for a run.</li>
+    <li>Reload: retrieval metrics appear for that algorithm only.</li>
+  </ol>
+  <h3>7.2 Threats to validity</h3>
+  <ul class="small">
+    <li>Provider content changes between runs; the 900 s cache reduces but does not remove variance.</li>
+    <li>The rule base is small and English-only; coverage is a design choice, not an empirical ceiling.</li>
+    <li>Small query sets illustrate behaviour; they are not population statistics.</li>
+    <li>When an LLM is enabled it adds model-specific variance absent from the retrieval-only condition.</li>
+  </ul>
+  <div class="footer"><span>MunGPT — Platform Guide</span><span>MunGPT · academic research prototype</span></div>
+</section>
+
+<!-- DEPLOYMENT -->
+<section class="page">
+  <div class="kicker">Section 8</div>
+  <h2>8. Deployment topology</h2>
+  <table>
+    <tr><th>Component</th><th>Host</th><th>URL</th></tr>
+    <tr><td>React SPA</td><td>Netlify (CDN + one function)</td><td>mungpt.netlify.app</td></tr>
+    <tr><td>FastAPI service</td><td>Render (Docker, free plan)</td><td>mungpt-api.onrender.com</td></tr>
+    <tr><td>Repository</td><td>GitHub</td><td>github.com/azmeeln/mungpt</td></tr>
+  </table>
+  <h3>8.1 Configuration</h3>
+<pre><code>Netlify   VITE_API_BASE = https://mungpt-api.onrender.com/api     (build-time)
+Render    MUNGPT_ENV=production
+          MUNGPT_CORS_ORIGINS=https://mungpt.netlify.app
+          MUNGPT_EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
+          HF_HOME=/opt/hf-cache          (model baked into the image)
+          MUNGPT_LLM_API_KEY=…           (optional, enables generation)</code></pre>
+  <h3>8.2 Operational characteristics (measured)</h3>
+  <table>
+    <tr><th>Property</th><th>Observation</th></tr>
+    <tr><td>Rule-based latency</td><td>~1.3 s end-to-end on the live deployment</td></tr>
+    <tr><td>TF-IDF latency</td><td>~1–3 s</td></tr>
+    <tr><td>Semantic latency</td><td>16–26 s on a 0.1 vCPU free instance (embedding cost)</td></tr>
+    <tr><td>Cold start</td><td>30–60 s after 15 min idle; the instance spins down</td></tr>
+    <tr><td>Persistence</td><td>Ephemeral filesystem; SQLite resets on restart</td></tr>
+  </table>
+  <p class="small">These figures are not defects of the implementation: the free tier allocates one tenth
+  of a CPU core. They are, however, exactly the “computational overhead” dimension the research compares,
+  and they belong in the discussion chapter.</p>
+  <div class="footer"><span>MunGPT — Platform Guide</span><span>MunGPT · academic research prototype</span></div>
+</section>
+
+<!-- LIMITATIONS + REPRODUCE -->
+<section class="page">
+  <div class="kicker">Section 9</div>
+  <h2>9. Limitations</h2>
+  <ul class="small">
+    <li><strong>Clinical.</strong> No diagnosis, no prescribing, no clinical validation; a finite rule set can miss presentations.</li>
+    <li><strong>Retrieval.</strong> TF-IDF is synonym-blind and negation-blind; embeddings are a general-purpose model, not biomedical.</li>
+    <li><strong>Generation.</strong> An LLM can still assert unsupported statements; without a key the semantic bot is retrieval-only by design.</li>
+    <li><strong>Infrastructure.</strong> Free-tier cold starts and 512 MB RAM bound concurrency; SQLite is ephemeral; rate limiting is per-process.</li>
+    <li><strong>Scope.</strong> No authentication or multi-tenancy; no EHR integration; no patient data was used.</li>
+  </ul>
+
+  <div class="rule"></div>
+
+  <div class="kicker">Section 10</div>
+  <h2>10. Reproducing the system</h2>
+<pre><code># backend
+cd backend
+pip install -r requirements.txt
+python -m uvicorn app.main:app --port 8010
+
+# frontend
+cd frontend
+npm install
+npm run dev            # http://127.0.0.1:5173 (proxies /api → :8010)
+
+# tests
+cd backend &amp;&amp; python -m pytest -q      # 28 tests
+
+# production build served by FastAPI
+cd frontend &amp;&amp; npm run build
+cd ../backend &amp;&amp; python -m uvicorn app.main:app --port 8010</code></pre>
+  <p class="small">The first semantic request downloads the MiniLM ONNX weights (~90 MB) into the
+  Hugging Face cache. In the Docker image they are baked in at build time to avoid a cold-start download.</p>
+  <div class="footer"><span>MunGPT — Platform Guide</span><span>MunGPT · academic research prototype</span></div>
+</section>
+
+<!-- APPENDIX -->
+<section class="page">
+  <div class="kicker">Appendix A</div>
+  <h2>API reference</h2>
+  <table>
+    <tr><th style="width:34%">Endpoint</th><th>Purpose</th></tr>
+    <tr><td><code>GET /api/health</code></td><td>Status, version, embedding model, LLM configured, process start</td></tr>
+    <tr><td><code>GET /api/config</code></td><td>Non-secret runtime configuration</td></tr>
+    <tr><td><code>POST /api/chat/{bot}</code></td><td><code>rule_based | nlp | semantic</code>; returns response, urgency, sources, scores, timings</td></tr>
+    <tr><td><code>POST /api/compare</code></td><td>Same query to all three; adds wall time, fastest, safety agreement</td></tr>
+    <tr><td><code>POST /api/safety/assess</code></td><td>Safety classification without retrieval</td></tr>
+    <tr><td><code>GET /api/sources</code></td><td>Live provider health with per-source status</td></tr>
+    <tr><td><code>GET /api/evaluation/summary</code></td><td>Aggregated latency, urgency, safety, retrieval metrics</td></tr>
+    <tr><td><code>GET /api/evaluation/interactions</code></td><td>Recorded runs (query text omitted by default)</td></tr>
+    <tr><td><code>POST /api/evaluation/judgments</code></td><td>Human relevance judgment for one interaction</td></tr>
+    <tr><td><code>POST /api/evaluation/benchmark</code></td><td>Fixed query set across all algorithms</td></tr>
+    <tr><td><code>DELETE /api/evaluation</code></td><td>Reset store — disabled in production unless <code>MUNGPT_ALLOW_DATA_RESET=true</code></td></tr>
+  </table>
+  <h3>A.1 Response schema (abridged)</h3>
+<pre><code>{
+  "chatbot_id": "rule_based",
+  "algorithm_name": "Rule-Based Expert System",
+  "response_text": "…",
+  "urgency_level": "non_emergency",
+  "safety_flags": [],
+  "retrieved_sources": [{ "source", "title", "summary", "url", "retrieved_at" }],
+  "relevance_scores": [],
+  "processing_time_ms": 0,
+  "api_latency_ms": 0,
+  "confidence_explanation": "…",
+  "generation_status": "not_applicable",
+  "disclaimer": "…"
+}</code></pre>
+  <div class="callout small">
+    Full schemas are generated by FastAPI at <code>/docs</code> on the API host, and the written reference
+    lives in <code>docs/api_documentation.md</code>.
+  </div>
+  <div class="footer"><span>MunGPT — Platform Guide</span><span>MunGPT · academic research prototype</span></div>
+</section>
+
+</body>
+</html>
