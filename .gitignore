@@ -12,3 +12,4 @@ data/*.db
 
 # Local Netlify folder
 .netlify
+backend/data/*.db
