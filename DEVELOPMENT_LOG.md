@@ -150,7 +150,7 @@ Design-only change; no API, algorithm or evaluation behaviour was touched.
   (`pattern-hex.png`, baked checkerboard removed by isolating blue ink and
   re-tinting to the palette blue).
 - **Backdrop.** `components/Backdrop.jsx` renders two fixed layers behind every
-  route: the corridor at 55 % opacity with 2.5 px blur and a vertical mask, then
+  route: the corridor at 40 % opacity with 2.5 px blur and a vertical mask, then
   a colour wash (blue/teal radials + white gradient) so cards stay readable.
 - **Hero.** The framed hero card was removed. The DNA artwork now sits on the
   page itself: `background-size: cover`, `mix-blend-mode: multiply` (kills any
@@ -166,6 +166,34 @@ Design-only change; no API, algorithm or evaluation behaviour was touched.
 
 Verified: light-only build, 1440×900 and 390×844 screenshots, 0 console errors
 across all routes, image assets served by FastAPI with correct MIME types.
+
+## Phase 10 — Two evidence visuals
+
+Research Analytics answers "what happened", but not "do the algorithms even look at
+the same evidence". Two visuals close that gap, and both are computed, not drawn.
+
+- **Evidence overlap matrix.** `store._overlap()` groups stored interactions by
+  `query_hash`, then computes the Jaccard index of the document IDs each algorithm
+  actually cited. Only queries that ran on at least two algorithms are comparable;
+  each pair is averaged over its own samples and reports that count. Exposed as
+  `overlap` on `/api/evaluation/summary` and rendered as a 3 × 3 heatmap with the
+  sample count in the tooltip. Low overlap is a result, not a fault.
+- **Embedding-space projection.** `semantic._projection()` runs an SVD on the
+  query vector plus the vectors of its top 8 documents — the same matrix used for
+  ranking — and keeps the first two components. Coordinates are normalised to
+  [-1, 1]; explained variance is reported under the plot. Rendered as an inline
+  SVG in the Semantic analysis panel, with the query as a diamond and documents
+  coloured by rank.
+- **Rejected:** training-loss curves, gradient-descent animations and a confusion
+  matrix of disease classes. Nothing in MunGPT is trained on project data, and
+  inventing that visual would misrepresent the method.
+
+Tests: `tests/test_analytics_visuals.py` (overlap from a temporary database,
+disjoint case, projection bounds and variance, empty-input case). Suite 32 passed.
+
+Verified against live retrieval: overlap 0.24 for all three pairs over 2 shared
+queries (independently recomputed from SQLite), projection 8 points with axis 1 at
+32 % and axis 2 at 20 % explained variance.
 
 ## Known issues / not done
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import {
   Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip,
   XAxis, YAxis,
@@ -25,6 +25,68 @@ function ChartTooltip({ active, payload, label }) {
         <p key={index} style={{ color: entry.color }}>
           {entry.name}: {typeof entry.value === 'number' ? formatMs(entry.value) : entry.value}
         </p>
+      ))}
+    </div>
+  )
+}
+
+function OverlapMatrix({ overlap }) {
+  const ids = ['rule_based', 'nlp', 'semantic']
+  const label = (id) => BOT_LIST.find((bot) => bot.id === id)?.short ?? id
+  const value = (a, b) => {
+    if (a === b) return 1
+    const pair = (overlap.pairs ?? []).find(
+      (item) => (item.a === a && item.b === b) || (item.a === b && item.b === a),
+    )
+    return pair ? pair.jaccard : null
+  }
+  const samples = (a, b) => {
+    const pair = (overlap.pairs ?? []).find(
+      (item) => (item.a === a && item.b === b) || (item.a === b && item.b === a),
+    )
+    return pair ? pair.samples : 0
+  }
+
+  return (
+    <div className="inline-grid" style={{ gridTemplateColumns: '88px repeat(3, 66px)', gap: 4 }}>
+      <div />
+      {ids.map((id) => (
+        <div key={`h-${id}`} className="text-[0.66rem] uppercase tracking-[0.08em] text-center text-[color:var(--muted)]">
+          {label(id)}
+        </div>
+      ))}
+      {ids.map((row) => (
+        <Fragment key={row}>
+          <div className="text-[0.72rem] flex items-center text-[color:var(--muted)]">{label(row)}</div>
+          {ids.map((col) => {
+            const v = value(row, col)
+            const isDiagonal = row === col
+            return (
+              <div
+                key={`${row}-${col}`}
+                title={
+                  isDiagonal
+                    ? 'Same algorithm'
+                    : v === null
+                      ? 'No query has run on both yet'
+                      : `${(v * 100).toFixed(0)}% mean overlap over ${samples(row, col)} shared quer${samples(row, col) === 1 ? 'y' : 'ies'}`
+                }
+                className="h-[46px] rounded-md grid place-items-center text-[0.72rem] font-medium"
+                style={{
+                  background: isDiagonal
+                    ? 'color-mix(in srgb, var(--border) 55%, var(--card))'
+                    : v === null
+                      ? 'var(--card-2)'
+                      : `color-mix(in srgb, var(--accent) ${Math.round(10 + v * 62)}%, var(--card))`,
+                  color: !isDiagonal && v !== null && v > 0.45 ? '#fff' : 'var(--text)',
+                  border: '1px solid var(--border)',
+                }}
+              >
+                {v === null ? '—' : v.toFixed(2)}
+              </div>
+            )
+          })}
+        </Fragment>
       ))}
     </div>
   )
@@ -290,6 +352,44 @@ export default function Analytics() {
             <p className="text-[0.66rem] muted mt-3 leading-relaxed">{data.retrieval_metrics?.note}</p>
           </section>
         </div>
+      )}
+
+      {data && (
+      <section className="card p-5">
+        <SectionTitle
+          eyebrow="Evidence overlap"
+          title="Do the algorithms read the same sources?"
+          subtitle="Mean Jaccard index of the document IDs each pair of algorithms actually cited."
+        />
+        {(data.overlap?.pairs?.length ?? 0) > 0 ? (
+          <div className="flex flex-wrap items-start gap-7">
+            <OverlapMatrix overlap={data.overlap} />
+            <div className="max-w-[40ch] space-y-2">
+              <p className="text-sm">
+                {data.overlap.comparable_queries} quer{data.overlap.comparable_queries === 1 ? 'y' : 'ies'} ran
+                on at least two algorithms.
+              </p>
+              {data.overlap.strongest_pair && (
+                <p className="text-[0.78rem] muted">
+                  Highest overlap:{' '}
+                  {BOT_LIST.find((b) => b.id === data.overlap.strongest_pair.a)?.short} vs{' '}
+                  {BOT_LIST.find((b) => b.id === data.overlap.strongest_pair.b)?.short} —{' '}
+                  {(data.overlap.strongest_pair.jaccard * 100).toFixed(0)}% over{' '}
+                  {data.overlap.strongest_pair.samples} shared quer
+                  {data.overlap.strongest_pair.samples === 1 ? 'y' : 'ies'}.
+                </p>
+              )}
+              <p className="text-[0.66rem] muted leading-relaxed">{data.overlap.note}</p>
+            </div>
+          </div>
+        ) : (
+          <EmptyState
+            icon={Target}
+            title="Nothing to compare yet."
+            body="Run one question through all three chatbots on the Compare page, then return here. Overlap is computed from the IDs they actually cited, never estimated."
+          />
+        )}
+      </section>
       )}
 
       {interactions.length > 0 && (

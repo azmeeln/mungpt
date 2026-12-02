@@ -228,6 +228,62 @@ def _retrieval_metrics() -> dict[str, Any]:
     return summary
 
 
+def _overlap(rows) -> dict[str, Any]:
+    """Pairwise Jaccard overlap of cited documents, grouped by query.
+
+    Answers a question the latency charts cannot: do the three algorithms even
+    look at the same evidence? Only queries that produced records for at least two
+    algorithms are comparable, so each pair is averaged over its own samples.
+    """
+    groups: dict[str, dict[str, list[str]]] = {}
+    for row in rows:
+        try:
+            doc_ids = json.loads(row["doc_ids"] or "[]")
+        except (TypeError, ValueError):
+            doc_ids = []
+        if not doc_ids:
+            continue
+        groups.setdefault(row["query_hash"], {})[row["chatbot_id"]] = doc_ids
+
+    pair_values: dict[tuple[str, str], list[float]] = {}
+    comparable = 0
+    for algorithms in groups.values():
+        if len(algorithms) < 2:
+            continue
+        comparable += 1
+        names = sorted(algorithms)
+        for index, first in enumerate(names):
+            for second in names[index + 1:]:
+                left, right = set(algorithms[first]), set(algorithms[second])
+                if not left or not right:
+                    continue
+                pair_values.setdefault((first, second), []).append(
+                    len(left & right) / len(left | right)
+                )
+
+    pairs = [
+        {
+            "a": first,
+            "b": second,
+            "jaccard": round(sum(values) / len(values), 3),
+            "samples": len(values),
+        }
+        for (first, second), values in sorted(pair_values.items())
+    ]
+    strongest = max(pairs, key=lambda pair: pair["jaccard"], default=None)
+
+    return {
+        "pairs": pairs,
+        "comparable_queries": comparable,
+        "strongest_pair": strongest,
+        "note": (
+            "Jaccard index of the document IDs each pair of algorithms actually cited, "
+            "averaged over queries that ran on both. Low overlap means the algorithms "
+            "disagree about which sources matter, not that one is wrong."
+        ),
+    }
+
+
 def summary() -> dict[str, Any]:
     with _lock, _connect() as connection:
         rows = connection.execute("SELECT * FROM interactions ORDER BY id DESC").fetchall()
@@ -288,6 +344,7 @@ def summary() -> dict[str, Any]:
             "judged_interactions": judged,
         },
         "retrieval_metrics": _retrieval_metrics(),
+        "overlap": _overlap(rows),
         "evaluations": [
             {
                 "id": row["id"],

@@ -30,6 +30,72 @@ function SourceCard({ doc, index, score }) {
   )
 }
 
+function EmbeddingPlot({ projection }) {
+  const points = projection?.documents ?? []
+  const query = projection?.query
+  if (!query || points.length < 2) return null
+
+  const W = 300
+  const H = 180
+  const PAD = 20
+  const px = (value) => ((value + 1) / 2) * (W - PAD * 2) + PAD
+  const py = (value) => H - (((value + 1) / 2) * (H - PAD * 2) + PAD)
+  const variance = projection.explained_variance ?? [0, 0]
+
+  return (
+    <div>
+      <p className="text-[0.66rem] uppercase tracking-[0.12em] muted mb-2">Embedding space</p>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="w-full rounded-lg"
+        style={{ background: 'var(--bg-2)', maxWidth: 440 }}
+        role="img"
+        aria-label="Two-dimensional projection of the query and its retrieved documents"
+      >
+        <line x1={PAD} y1={H / 2} x2={W - PAD} y2={H / 2} stroke="var(--border)" strokeDasharray="3 3" />
+        <line x1={W / 2} y1={PAD} x2={W / 2} y2={H - PAD} stroke="var(--border)" strokeDasharray="3 3" />
+        {points.map((point) => (
+          <g key={point.id}>
+            <circle
+              cx={px(point.x)}
+              cy={py(point.y)}
+              r={point.rank === 1 ? 5.5 : 3.6}
+              fill={point.rank === 1 ? 'var(--accent)' : 'var(--teal)'}
+              opacity={point.rank === 1 ? 1 : 0.55 + Math.max(0, 0.4 - point.rank * 0.06)}
+            >
+              <title>{`#${point.rank} ${point.label} — similarity ${point.score.toFixed(3)}`}</title>
+            </circle>
+            {point.rank <= 2 && (
+              <text x={px(point.x) + 7} y={py(point.y) + 3} fontSize="7.5" fill="var(--muted)">
+                #{point.rank}
+              </text>
+            )}
+          </g>
+        ))}
+        <g>
+          <rect
+            x={px(query.x) - 5}
+            y={py(query.y) - 5}
+            width={10}
+            height={10}
+            fill="var(--ink)"
+            transform={`rotate(45 ${px(query.x)} ${py(query.y)})`}
+          >
+            <title>Your query</title>
+          </rect>
+          <text x={px(query.x) - 9} y={py(query.y) + 3} fontSize="8" fill="var(--ink)" fontWeight="600" textAnchor="end">
+            query
+          </text>
+        </g>
+      </svg>
+      <p className="text-[0.62rem] muted mt-1.5 leading-relaxed">
+        {projection.method}. Axis 1 explains {(variance[0] * 100).toFixed(0)}%, axis 2{' '}
+        {(variance[1] * 100).toFixed(0)}%. Distance is approximate — PCA compresses 384 dimensions into two.
+      </p>
+    </div>
+  )
+}
+
 function AnalysisPanel({ botId, data }) {
   const ranked = data?.ranking ?? []
   const rules = (data?.rules ?? []).filter((rule) => rule.fired)
@@ -128,6 +194,7 @@ function AnalysisPanel({ botId, data }) {
               LLM: {preprocessing.llm_provider} · {preprocessing.llm_model} · temperature {preprocessing.temperature}
             </p>
           )}
+          <EmbeddingPlot projection={preprocessing.projection} />
         </div>
       )}
 

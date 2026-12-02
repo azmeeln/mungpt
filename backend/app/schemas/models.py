@@ -199,6 +199,7 @@ class EvaluationSummary(BaseModel):
     api_latency: dict[str, Any]
     safety: dict[str, Any]
     retrieval_metrics: dict[str, Any]
+    overlap: dict[str, Any] = Field(default_factory=dict)
     evaluations: list[EvaluationRecord]
     methodology_note: str
 

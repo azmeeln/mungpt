@@ -102,6 +102,62 @@ def _rank(
     ]
 
 
+def _projection(
+    query_vector: np.ndarray,
+    document_vectors: np.ndarray,
+    documents: list[MedicalDocument],
+    ranked: list[RankedDocument],
+    limit: int = 8,
+) -> dict:
+    """2-D PCA of the query and its top documents, for the embedding-space plot.
+
+    This is computed from the vectors actually used for ranking, so the picture is
+    evidence of what the model did, not an illustration of what it might do.
+    """
+    vectors = {document.id: document_vectors[index] for index, document in enumerate(documents)}
+    top = [item for item in ranked[:limit] if item.document.id in vectors]
+    if len(top) < 2:
+        return {}
+
+    matrix = np.vstack([query_vector, *[vectors[item.document.id] for item in top]])
+    centered = matrix - matrix.mean(axis=0, keepdims=True)
+    try:
+        _, singular, vt = np.linalg.svd(centered, full_matrices=False)
+    except np.linalg.LinAlgError:
+        return {}
+    if vt.shape[0] < 2:
+        return {}
+
+    coords = centered @ vt[:2].T
+    scale = float(np.abs(coords).max()) or 1.0
+    coords = coords / scale
+
+    total = float((singular**2).sum()) or 1.0
+    variance = [round(float(value**2 / total), 3) for value in singular[:2]]
+
+    return {
+        "query": {
+            "label": "your query",
+            "x": round(float(coords[0, 0]), 3),
+            "y": round(float(coords[0, 1]), 3),
+        },
+        "documents": [
+            {
+                "id": item.document.id,
+                "label": item.document.title[:52],
+                "source": item.document.source,
+                "x": round(float(coords[index + 1, 0]), 3),
+                "y": round(float(coords[index + 1, 1]), 3),
+                "rank": item.rank,
+                "score": item.score,
+            }
+            for index, item in enumerate(top)
+        ],
+        "explained_variance": variance,
+        "method": "PCA (SVD) on the 384-d vectors used for ranking",
+    }
+
+
 SYSTEM_PROMPT = (
     "You are MunGPT, an academic healthcare information assistant. Answer ONLY from the "
     "provided source context. Rules: never diagnose; never prescribe or give dosages; never "
@@ -273,6 +329,7 @@ async def respond(request: ChatRequest, safety: SafetyAssessment) -> ChatRespons
                 "documents_embedded": len(documents),
                 "embed_char_limit": EMBED_CHAR_LIMIT,
                 "embedding_cache_entries": len(_embed_cache),
+                "projection": _projection(query_vector, document_vectors, documents, ranked),
                 "top_k": top_k,
                 "threshold": settings.semantic_threshold,
                 "selected_context": [item.document.id for item in selected],
