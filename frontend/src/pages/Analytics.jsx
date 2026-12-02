@@ -77,7 +77,7 @@ function OverlapMatrix({ overlap }) {
                     ? 'color-mix(in srgb, var(--border) 55%, var(--card))'
                     : v === null
                       ? 'var(--card-2)'
-                      : `color-mix(in srgb, var(--accent) ${Math.round(10 + v * 62)}%, var(--card))`,
+                      : `color-mix(in srgb, var(--accent) ${Math.round(18 + v * 58)}%, var(--card))`,
                   color: !isDiagonal && v !== null && v > 0.45 ? '#fff' : 'var(--text)',
                   border: '1px solid var(--border)',
                 }}
