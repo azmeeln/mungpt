@@ -81,7 +81,25 @@ research metrics.
 
 ## Optional LLM
 
-Add `MUNGPT_LLM_API_KEY` (and optionally `MUNGPT_LLM_MODEL`) to the Render service
-to enable grounded generation in the semantic chatbot. Without it the API returns
-clearly labelled retrieval-only summaries.
+The semantic chatbot's generation step is enabled when an OpenAI-compatible key is
+present. The live deployment uses DeepSeek:
+
+```
+MUNGPT_LLM_API_KEY = sk-…
+MUNGPT_LLM_MODEL   = deepseek-chat      # default
+MUNGPT_LLM_BASE_URL= https://api.deepseek.com   # default
+```
+
+Behaviour with generation enabled:
+
+- the LLM receives only the retrieved context and must cite `[n]`;
+- if the context does not answer the question, it says so instead of inventing
+  (verified: asking for symptoms absent from the retrieved summaries produced an
+  explicit "the provided sources do not list…" answer);
+- safety still runs first, so an emergency classification is unchanged by the LLM;
+- failures return `generation_status: llm_error_<code>` and fall back to the
+  labelled extractive summary — the request never fails because of the LLM.
+
+Set a spend cap on the provider: the site is public and the API allows 40 POSTs per
+minute per IP.
 

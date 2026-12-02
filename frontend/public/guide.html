@@ -281,7 +281,9 @@ sim(q,d)= cos(θ) = q·d / (‖q‖‖d‖)         (rows L2-normalised)</code><
   (default 4) above a 0.18 threshold; that context is passed to an optional OpenAI-compatible LLM whose
   system prompt forbids diagnosis and dosage advice and requires <code>[n]</code> citations. Without a
   key the engine returns a labelled extractive summary and reports
-  <code>generation_status: not_configured</code>.</p>
+  <code>generation_status: not_configured</code>. The live deployment runs with a
+  DeepSeek key, so generation is enabled there; the fallback remains the documented
+  behaviour when no key is present.</p>
   <div class="callout small">
     <strong>RAG in one paragraph.</strong> Retrieval-Augmented Generation supplies external passages at
     question time instead of relying on memorised parameters, which makes answers current, citable and
@@ -452,7 +454,7 @@ Render    MUNGPT_ENV=production
           MUNGPT_CORS_ORIGINS=https://mungpt.netlify.app
           MUNGPT_EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
           HF_HOME=/opt/hf-cache          (model baked into the image)
-          MUNGPT_LLM_API_KEY=…           (optional, enables generation)</code></pre>
+          MUNGPT_LLM_API_KEY=…           (enabled on the live deployment: DeepSeek)</code></pre>
   <h3>8.2 Operational characteristics (measured)</h3>
   <table>
     <tr><th>Property</th><th>Observation</th></tr>
