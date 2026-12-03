@@ -130,7 +130,7 @@ NUMBER_WORDS: dict[str, str] = {
 MEDICAL_TERMS: frozenset[str] = frozenset(
     """
     symptom symptoms pain ache aching hurt fever cough cold flu influenza sore throat
-    breath breathing breathless wheeze wheezing chest heart cardiac palpitation dizzy
+    breath breathing breathe breathless wheeze wheezing chest heart cardiac palpitation dizzy
     dizziness faint fainted collapse collapsed unconscious seizure stroke headache
     migraine nausea vomit vomiting diarrhoea diarrhea constipation stomach abdominal
     belly cramp reflux heartburn ulcer urine urinary bladder kidney pee urinate

@@ -124,3 +124,9 @@ def test_data_reset_allowed_when_flag_on(monkeypatch):
     response = client.delete("/api/evaluation")
     assert response.status_code == 200
     assert response.json()["status"] == "cleared"
+
+
+def test_emergency_phrasing_outside_lexicon_still_escalates():
+    response = client.post("/api/chat/rule_based", json={"query": "my lips are blue and i cant breathe"})
+    assert response.status_code == 200
+    assert response.json()["urgency_level"] == "emergency"

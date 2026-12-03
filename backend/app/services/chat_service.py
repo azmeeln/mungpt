@@ -173,7 +173,12 @@ async def run_chat(chatbot_id: ChatbotId, request: ChatRequest) -> ChatResponse:
         _record(response)
         return response
 
-    if not language.is_medical_query(interpretation):
+    # Safety is evaluated before scope: "my lips are blue and i cant breathe" contains
+    # no dictionary symptom, and answering "I only cover health questions" to a
+    # cyanotic patient is worse than answering nothing.
+    safety = safety_engine.assess(request.query)
+
+    if not language.is_medical_query(interpretation) and safety.urgency is not Urgency.EMERGENCY:
         response = _out_of_scope(chatbot_id, request, interpretation, started)
         _record(response)
         return response
@@ -183,7 +188,6 @@ async def run_chat(chatbot_id: ChatbotId, request: ChatRequest) -> ChatResponse:
     if working_query != request.query:
         working_request = request.model_copy(update={"query": working_query})
 
-    safety = safety_engine.assess(request.query)
     if working_search := (working_query if working_query != request.query else ""):
         safety = _merge_safety(safety, safety_engine.assess(working_search)) or safety
 
