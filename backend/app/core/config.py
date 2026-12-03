@@ -34,7 +34,7 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 class Settings:
     app_name: str = "MunGPT"
     environment: str = os.getenv("MUNGPT_ENV", "development")
-    version: str = "1.0.0"
+    version: str = "2.0.0"
 
     # --- external medical information providers -------------------------
     http_timeout_s: float = _float("MUNGPT_HTTP_TIMEOUT", 12.0)

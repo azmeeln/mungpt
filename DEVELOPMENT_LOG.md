@@ -243,6 +243,18 @@ Tests: 46 passing (11 new for the language layer, 5 for grounding).
 - Changes are on branch `feature/language-and-grounding`, not merged to `main`,
   so the deployed API still serves the previous behaviour.
 
+## Version 2.0.0
+
+The interface and the pipeline both changed enough that 1.0.0 no longer describes
+the system. 2.0.0 covers: the photographic identity and light-only theme; the
+research-analytics additions (evidence-overlap matrix, embedding projection,
+human-judged retrieval metrics); a bilingual query-understanding layer with a
+domain gate; citation support checking; two safety-rule corrections found by
+benchmarking; and a 40-query bilingual evaluation harness with archived runs.
+
+The version is served from `/api/config`, so it updates with the API without a
+frontend deployment.
+
 ## Known issues / not done
 
 - `uvicorn --reload` did not pick up edits reliably on this Windows host; use a
