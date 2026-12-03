@@ -356,8 +356,10 @@ async def respond(request: ChatRequest, safety: SafetyAssessment) -> ChatRespons
     generated, generation_status = await _call_llm(request.query, safety, context)
     grounding: dict = {"checked": False}
     if generated:
-        generated = _tidy_lists(generated)
+        # Verification re-joins sentences with spaces, so list formatting has to be
+        # restored afterwards, not before.
         generated, grounding = verify_citations(generated, [item.document for item in selected])
+        generated = _tidy_lists(generated)
         if not generated.strip():
             generated = None
             generation_status = "blocked_unsupported_citations"
