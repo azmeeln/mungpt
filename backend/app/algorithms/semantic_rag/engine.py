@@ -30,7 +30,7 @@ from app.schemas.models import (
 from app.safety.engine import combine_urgency
 from app.services.retrieval import retrieve
 from app.services.grounding import verify_citations
-from app.utils.text import sentence_split, truncate
+from app.utils.text import content_tokens, sentence_split, truncate
 
 ALGORITHM_NAME = "Sentence Embeddings + RAG"
 ALGORITHM_SHORT = "semantic"
@@ -39,11 +39,12 @@ logger = logging.getLogger("mungpt.semantic")
 _model: TextEmbedding | None = None
 _model_lock = Lock()
 
-# Embedding text is short on purpose: retrieval relevance is decided by the
-# title and opening sentences, and every extra character costs CPU. On a
-# 0.1-vCPU host (Render free) the difference between 1,400 and 320 characters
-# per document is the difference between a ~35 s and a single-digit response.
-EMBED_CHAR_LIMIT = 320
+# Embedding text length is a trade-off: the title plus the opening sentences are
+# usually enough to rank a page, but 320 characters cut most MedlinePlus topics off
+# before their symptom section, so "symptoms of type 2 diabetes" ranked pages by
+# their introduction only. 1,100 characters stays inside MiniLM's token window and
+# costs a few hundred milliseconds on the free CPU host.
+EMBED_CHAR_LIMIT = 1100
 _EMBED_CACHE_LIMIT = 3000
 _embed_cache: dict[str, np.ndarray] = {}
 
@@ -190,12 +191,40 @@ SYSTEM_PROMPT = (
 )
 
 
-def _context_block(ranked: list[RankedDocument], limit: int = 4) -> str:
+def _passage(text: str, terms: set[str], size: int = 1200) -> str:
+    """Return the window of ``text`` that best covers the query terms.
+
+    MedlinePlus pages put "What are the symptoms…" two thirds of the way down, so
+    truncating from the start hands the model the introduction and it correctly
+    reports that the symptoms are missing. Sliding a window over sentences keeps
+    the section that actually answers the question.
+    """
+    if not text:
+        return text
+    sentences = re.split(r"(?<=[.!?])\s+", text)
+    best, best_score = text[:size], -1
+    for start in range(len(sentences)):
+        chunk: list[str] = []
+        length = 0
+        for sentence in sentences[start:]:
+            chunk.append(sentence)
+            length += len(sentence)
+            if length >= size:
+                break
+        window = " ".join(chunk)[:size]
+        lowered = window.lower()
+        score = sum(1 for term in terms if term in lowered)
+        if score > best_score:
+            best, best_score = window, score
+    return best
+
+
+def _context_block(ranked: list[RankedDocument], terms: set[str], limit: int = 5) -> str:
     blocks = []
     for item in ranked[:limit]:
         blocks.append(
             f"[{item.rank}] {item.document.title} ({item.document.source})\n"
-            f"{truncate(item.document.summary, 700)}"
+            f"{_passage(item.document.summary, terms)}"
         )
     return "\n\n".join(blocks)
 
@@ -274,6 +303,12 @@ async def respond(request: ChatRequest, safety: SafetyAssessment) -> ChatRespons
     retrieval = await retrieve(request.query, request.limit)
     documents = retrieval.documents
 
+    # Terminology stubs and bare record titles carry no context for an answer; they
+    # only dilute the ranking and make the model describe what it cannot answer.
+    substantive = [document for document in documents if len(document.summary) >= 120]
+    if substantive:
+        documents = substantive
+
     if not documents:
         return ChatResponse(
             chatbot_id="semantic",
@@ -313,7 +348,7 @@ async def respond(request: ChatRequest, safety: SafetyAssessment) -> ChatRespons
     if not selected:
         selected = ranked[: min(2, len(ranked))]
 
-    context = _context_block(selected)
+    context = _context_block(selected, set(content_tokens(request.query)))
     generated, generation_status = await _call_llm(request.query, safety, context)
     grounding: dict = {"checked": False}
     if generated:

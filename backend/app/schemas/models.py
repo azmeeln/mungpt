@@ -50,7 +50,7 @@ class MedicalDocument(BaseModel):
     @classmethod
     def _trim(cls, value: str) -> str:
         value = " ".join(value.split())
-        return value[:1400]
+        return value[:2600]
 
 
 class SafetyFlag(BaseModel):

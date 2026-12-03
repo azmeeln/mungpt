@@ -50,7 +50,7 @@ class Settings:
     embedding_model: str = os.getenv(
         "MUNGPT_EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2"
     )
-    semantic_top_k: int = _int("MUNGPT_SEMANTIC_TOP_K", 4)
+    semantic_top_k: int = _int("MUNGPT_SEMANTIC_TOP_K", 5)
     semantic_threshold: float = _float("MUNGPT_SEMANTIC_THRESHOLD", 0.18)
 
     # --- configurable LLM (OpenAI-compatible) ----------------------------
