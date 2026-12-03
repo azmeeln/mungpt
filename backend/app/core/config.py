@@ -5,6 +5,12 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from dotenv import load_dotenv
+
+# Local development keeps secrets in backend/.env (gitignored). In Docker and on
+# Render there is no such file and the platform environment wins.
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+
 
 def _bool(name: str, default: bool = False) -> bool:
     raw = os.getenv(name)
