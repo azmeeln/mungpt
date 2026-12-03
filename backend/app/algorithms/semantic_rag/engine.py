@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
+import math
 import re
 import time
 from threading import Lock
@@ -44,7 +45,7 @@ _model_lock = Lock()
 # before their symptom section, so "symptoms of type 2 diabetes" ranked pages by
 # their introduction only. 1,100 characters stays inside MiniLM's token window and
 # costs a few hundred milliseconds on the free CPU host.
-EMBED_CHAR_LIMIT = 1100
+EMBED_CHAR_LIMIT = 600
 _EMBED_CACHE_LIMIT = 3000
 _embed_cache: dict[str, np.ndarray] = {}
 
@@ -191,41 +192,44 @@ SYSTEM_PROMPT = (
 )
 
 
-def _passage(text: str, terms: set[str], size: int = 1200) -> str:
-    """Return the window of ``text`` that best covers the query terms.
+def _passage(text: str, weights: dict[str, float], size: int = 1200) -> str:
+    """Return the window of ``text`` that best covers the query, starting at it.
 
     MedlinePlus pages put "What are the symptoms…" two thirds of the way down, so
     truncating from the start hands the model the introduction and it correctly
-    reports that the symptoms are missing. Sliding a window over sentences keeps
-    the section that actually answers the question.
+    reports that the symptoms are missing. The window begins at the highest-scoring
+    sentence and runs forward, because the answer continues below that sentence.
     """
     if not text:
         return text
     sentences = re.split(r"(?<=[.!?])\s+", text)
-    best, best_score = text[:size], -1
-    for start in range(len(sentences)):
-        chunk: list[str] = []
-        length = 0
-        for sentence in sentences[start:]:
-            chunk.append(sentence)
-            length += len(sentence)
-            if length >= size:
-                break
-        window = " ".join(chunk)[:size]
-        lowered = window.lower()
-        score = sum(1 for term in terms if term in lowered)
-        if score > best_score:
-            best, best_score = window, score
-    return best
+    # Score each sentence on its own, not on the whole window: every window that
+    # reaches the symptom section contains it, so window-level scoring ties and the
+    # first (introduction) window wins.
+    scores = [
+        sum(weight for term, weight in weights.items() if term in sentence.lower())
+        + (0.6 if sentence.strip().endswith(("?", ":")) else 0.0)
+        for sentence in sentences
+    ]
+    best_index = max(range(len(sentences)), key=lambda index: (scores[index], -index))
+    return " ".join(sentences[best_index:])[:size]
 
 
-def _context_block(ranked: list[RankedDocument], terms: set[str], limit: int = 5) -> str:
-    blocks = []
-    for item in ranked[:limit]:
-        blocks.append(
-            f"[{item.rank}] {item.document.title} ({item.document.source})\n"
-            f"{_passage(item.document.summary, terms)}"
-        )
+def _context_block(ranked: list[RankedDocument], terms: list[str], limit: int = 5) -> str:
+    documents = [item.document for item in ranked[:limit]]
+    total = max(1, len(documents))
+    # Weight terms by how rare they are across the retrieved set, so "symptoms"
+    # outranks "diabetes" (which appears in every document and localises nothing).
+    document_text = [f"{doc.title} {doc.summary}".lower() for doc in documents]
+    weights = {
+        term: math.log((total + 1) / (1 + sum(1 for text in document_text if term in text)))
+        for term in set(terms)
+    }
+    blocks = [
+        f"[{item.rank}] {item.document.title} ({item.document.source})\n"
+        f"{_passage(item.document.summary, weights)}"
+        for item in ranked[:limit]
+    ]
     return "\n\n".join(blocks)
 
 
@@ -348,7 +352,7 @@ async def respond(request: ChatRequest, safety: SafetyAssessment) -> ChatRespons
     if not selected:
         selected = ranked[: min(2, len(ranked))]
 
-    context = _context_block(selected, set(content_tokens(request.query)))
+    context = _context_block(selected, content_tokens(request.query))
     generated, generation_status = await _call_llm(request.query, safety, context)
     grounding: dict = {"checked": False}
     if generated:
