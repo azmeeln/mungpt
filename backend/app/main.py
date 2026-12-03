@@ -108,3 +108,21 @@ if DIST.exists():
         if candidate.is_file():
             return FileResponse(candidate)
         return FileResponse(DIST / "index.html")
+else:
+    # API-only deployment (the container image ships without the web client).
+    # Returning a bare 404 at "/" makes a healthy service look broken.
+    @app.get("/", include_in_schema=False)
+    async def service_root() -> dict:
+        return {
+            "service": "MunGPT API",
+            "version": settings.version,
+            "status": "ok",
+            "environment": settings.environment,
+            "documentation": "/docs",
+            "health": "/api/health",
+            "config": "/api/config",
+            "note": (
+                "This deployment serves the API only; the web client is hosted separately. "
+                "Open /docs for the interactive API reference."
+            ),
+        }
