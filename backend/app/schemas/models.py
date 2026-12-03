@@ -103,6 +103,17 @@ class ChatRequest(BaseModel):
     limit: int | None = Field(default=None, ge=3, le=25)
     include_debug: bool = True
 
+    @field_validator("query")
+    @classmethod
+    def _clean_query(cls, value: str) -> str:
+        # Control characters (including NUL) break tokenisation and provider URLs;
+        # whitespace-only input passes min_length but carries no meaning.
+        value = "".join(ch for ch in value if ch == "\n" or ch == "\t" or ch.isprintable())
+        value = " ".join(value.split())
+        if len(value) < 2:
+            raise ValueError("query must contain at least two visible characters")
+        return value
+
 
 class RankedDocument(BaseModel):
     document: MedicalDocument

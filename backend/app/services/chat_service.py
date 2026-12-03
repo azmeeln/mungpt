@@ -125,12 +125,53 @@ def _out_of_scope(chatbot_id: ChatbotId, request: ChatRequest, interpretation, s
     )
 
 
+def _unsupported_language(chatbot_id: ChatbotId, request: ChatRequest, interpretation, started: float) -> ChatResponse:
+    """Explain a language limitation instead of pretending the query was off-topic.
+
+    A Chinese symptom description is a health question; saying "I only answer
+    health questions" would be both wrong and unhelpful. Without a translation
+    path the honest answer is which languages this build understands.
+    """
+    text = (
+        "This build of MunGPT understands English and Malay only. Please describe your "
+        "symptoms in either language — for example \"I have had a fever and cough for "
+        "three days\" or \"saya demam dan batuk sejak tiga hari\".\n\n"
+        "Versi MunGPT ini hanya memahami Bahasa Inggeris dan Bahasa Melayu. Sila tulis "
+        "simptom anda dalam salah satu bahasa tersebut."
+    )
+    elapsed = int((time.perf_counter() - started) * 1000)
+    return ChatResponse(
+        chatbot_id=chatbot_id,
+        algorithm_name=ALGORITHM_LABELS[chatbot_id],
+        algorithm_short=chatbot_id,
+        user_query=request.query,
+        response_text=text,
+        urgency_level=Urgency.NON_EMERGENCY,
+        processing_time_ms=elapsed,
+        api_latency_ms=0,
+        confidence_explanation=(
+            "The query uses a script this deployment cannot translate, so no retrieval or "
+            "generation was performed."
+        ),
+        detail=AlgorithmDetail(
+            preprocessing={**interpretation.as_dict(), "out_of_scope": True, "unsupported_language": True},
+            notes=["No translation path was available for the detected script."],
+        ),
+        generation_status="unsupported_language",
+    )
+
+
 async def run_chat(chatbot_id: ChatbotId, request: ChatRequest) -> ChatResponse:
     if chatbot_id not in ENGINES:
         raise ValueError(f"unknown chatbot '{chatbot_id}'")
 
     started = time.perf_counter()
     interpretation = language.interpret(request.query)
+
+    if interpretation.language == "other" and interpretation.method == "none":
+        response = _unsupported_language(chatbot_id, request, interpretation, started)
+        _record(response)
+        return response
 
     if not language.is_medical_query(interpretation):
         response = _out_of_scope(chatbot_id, request, interpretation, started)

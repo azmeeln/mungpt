@@ -68,3 +68,18 @@ def test_interpretation_is_cached():
     first = language.interpret("saya sakit perut")
     second = language.interpret("saya sakit perut")
     assert first is second
+
+
+def test_query_with_only_spaces_is_rejected():
+    from pydantic import ValidationError
+    from app.schemas.models import ChatRequest
+
+    with pytest.raises(ValidationError):
+        ChatRequest(query="    ")
+
+
+def test_control_characters_are_stripped():
+    from app.schemas.models import ChatRequest
+
+    assert ChatRequest(query="fe\u0000ver").query == "fever"
+    assert ChatRequest(query="  fever \n cough  ").query == "fever cough"

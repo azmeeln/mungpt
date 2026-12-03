@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
+import re
 import time
 from threading import Lock
 
@@ -103,6 +104,26 @@ def _rank(
     ]
 
 
+_BULLET_FIX = re.compile(r"(?<=[.;:!?])\s+[-\u2022*]\s+")
+
+
+def _tidy_lists(text: str) -> str:
+    """Put list items on their own lines.
+
+    The renderer treats a line starting with "- " as a bullet, so a model that
+    returns the whole list on one line ("... [1]. - Cystitis ... [3]. - Bladder
+    cancer ...") collapses into a single paragraph. Splitting after sentence
+    punctuation restores the structure without touching the wording.
+    """
+    if not text:
+        return text
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    # A bullet glyph always starts a new item, whatever precedes it.
+    text = re.sub(r"[ \t]*\u2022[ \t]*", "\n- ", text)
+    text = _BULLET_FIX.sub("\n- ", text)
+    return text.lstrip("\n")
+
+
 def _projection(
     query_vector: np.ndarray,
     document_vectors: np.ndarray,
@@ -164,7 +185,8 @@ SYSTEM_PROMPT = (
     "provided source context. Rules: never diagnose; never prescribe or give dosages; never "
     "tell a user to stop prescribed medication; cite sources inline as [1], [2]; if the context "
     "does not answer the question, say so. Keep the answer under 200 words, plain language, and "
-    "end with one sentence reminding the user this is not medical advice."
+    "end with one sentence reminding the user this is not medical advice. If you use bullet "
+    "points, put each one on its own line."
 )
 
 
@@ -295,6 +317,7 @@ async def respond(request: ChatRequest, safety: SafetyAssessment) -> ChatRespons
     generated, generation_status = await _call_llm(request.query, safety, context)
     grounding: dict = {"checked": False}
     if generated:
+        generated = _tidy_lists(generated)
         generated, grounding = verify_citations(generated, [item.document for item in selected])
         if not generated.strip():
             generated = None
