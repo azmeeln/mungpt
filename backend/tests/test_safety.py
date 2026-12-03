@@ -40,3 +40,19 @@ def test_self_harm_escalates():
     result = assess("I keep thinking about suicide")
     assert result.urgency is Urgency.EMERGENCY
     assert any(flag.category == "mental_health" for flag in result.flags)
+
+
+def test_unpunctuated_breathlessness_escalates():
+    assert assess("my lips are blue and i cant breathe").urgency.value == "emergency"
+
+
+def test_apnea_phrasing_is_not_treated_as_negation():
+    assert assess("i am not breathing").urgency.value == "emergency"
+
+
+def test_resolved_symptom_does_not_escalate():
+    assert assess("my chest pain is gone").urgency.value == "non_emergency"
+
+
+def test_current_chest_pain_still_escalates():
+    assert assess("i have chest pain right now").urgency.value == "emergency"

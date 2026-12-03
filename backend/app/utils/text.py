@@ -128,8 +128,31 @@ def is_negated(tokens: list[str], position: int, spans: list[tuple[int, int]]) -
     return any(start <= position < end for start, end in spans)
 
 
+_RESOLVED = frozenset(
+    """
+    gone resolved stopped better improving eased settled disappeared
+    """.split()
+)
+
+
+def _is_resolved(tokens: list[str], end: int, window: int = 4) -> bool:
+    """Treat "pain that has gone away" as a past symptom, not a current one."""
+    for position in range(end, min(len(tokens), end + window)):
+        if tokens[position] in _RESOLVED:
+            return True
+        if tokens[position] in {"away", "now", "already"}:
+            continue
+        if position > end and tokens[position] in NEGATORS:
+            return True
+    return False
+
+
 def find_phrases(text: str, phrases: list[str]) -> list[str]:
-    """Return phrase matches that are not negated in the surrounding context."""
+    """Return phrase matches that are not negated in the surrounding context.
+
+    Phrases that begin with a negator ("not breathing", "cannot breathe") describe
+    the emergency itself, so the negation check must not swallow them.
+    """
     normalised = normalise(text)
     tokens = normalised.split()
     spans = negation_windows(tokens)
@@ -141,7 +164,10 @@ def find_phrases(text: str, phrases: list[str]) -> list[str]:
         if start == -1:
             continue
         token_index = len(flat[:start].split())
-        if is_negated(tokens, min(token_index, len(tokens) - 1), spans):
+        self_negating = needle.split()[0] in NEGATORS
+        if not self_negating and is_negated(tokens, min(token_index, len(tokens) - 1), spans):
+            continue
+        if _is_resolved(tokens, token_index + len(needle.split())):
             continue
         matches.append(phrase)
     return matches
