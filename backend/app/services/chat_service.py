@@ -10,7 +10,16 @@ from app.algorithms.semantic_rag import engine as semantic
 from app.algorithms.tfidf import engine as tfidf
 from app.database import store
 from app.safety import engine as safety_engine
-from app.schemas.models import ChatRequest, ChatResponse, ChatbotId, CompareResponse
+from app.schemas.models import (
+    AlgorithmDetail,
+    ChatRequest,
+    ChatResponse,
+    ChatbotId,
+    CompareResponse,
+    SafetyAssessment,
+    Urgency,
+)
+from app.services import language
 
 logger = logging.getLogger("mungpt.chat")
 
@@ -25,6 +34,40 @@ ALGORITHM_LABELS = {
     "nlp": "TF-IDF + Cosine Similarity",
     "semantic": "Sentence Embeddings + RAG",
 }
+
+_URGENCY_RANK = {
+    Urgency.INSUFFICIENT_INFORMATION: 0,
+    Urgency.NON_EMERGENCY: 1,
+    Urgency.URGENT: 2,
+    Urgency.EMERGENCY: 3,
+}
+
+
+def _merge_safety(*assessments: SafetyAssessment | None) -> SafetyAssessment | None:
+    """Union of two assessments: highest urgency wins, flags are combined.
+
+    The original text and its English interpretation are both screened so a red
+    flag expressed in Malay cannot slip through because the lexicon is English.
+    """
+    present = [item for item in assessments if item is not None]
+    if not present:
+        return None
+    strongest = max(present, key=lambda item: (_URGENCY_RANK[item.urgency], len(item.flags)))
+    flags = {flag.rule_id: flag for item in present for flag in item.flags}
+    reasoning: list[str] = []
+    for item in present:
+        for line in item.reasoning:
+            if line not in reasoning:
+                reasoning.append(line)
+    negated = list(dict.fromkeys(term for item in present for term in item.negated_terms))
+    return SafetyAssessment(
+        urgency=strongest.urgency,
+        escalated=any(item.escalated for item in present),
+        flags=list(flags.values()),
+        reasoning=reasoning,
+        message=strongest.message,
+        negated_terms=negated,
+    )
 
 
 def _record(response: ChatResponse) -> None:
@@ -45,16 +88,74 @@ def _record(response: ChatResponse) -> None:
         logger.warning("failed to record interaction: %s", exc)
 
 
+def _out_of_scope(chatbot_id: ChatbotId, request: ChatRequest, interpretation, started: float) -> ChatResponse:
+    """Refuse a question the system is not built to answer.
+
+    Returning an unrelated MedlinePlus page because one word overlapped is worse
+    than saying no: it looks authoritative and teaches the user nothing.
+    """
+    malay = interpretation.language == "ms"
+    text = (
+        "MunGPT hanya menjawab soalan berkaitan kesihatan dan simptom. Sila terangkan "
+        "simptom yang anda alami, contohnya \"saya sakit perut sejak dua hari\"."
+        if malay
+        else "MunGPT answers health and symptom questions only. Describe what you are "
+        "feeling — for example \"I have had a sore throat and fever for two days\" — "
+        "and I will look it up in the medical sources."
+    )
+    elapsed = int((time.perf_counter() - started) * 1000)
+    return ChatResponse(
+        chatbot_id=chatbot_id,
+        algorithm_name=ALGORITHM_LABELS[chatbot_id],
+        algorithm_short=chatbot_id,
+        user_query=request.query,
+        response_text=text,
+        urgency_level=Urgency.NON_EMERGENCY,
+        processing_time_ms=elapsed,
+        api_latency_ms=0,
+        confidence_explanation=(
+            "No medical content was detected in the interpreted query, so no sources "
+            "were retrieved and no answer was generated."
+        ),
+        detail=AlgorithmDetail(
+            preprocessing={**interpretation.as_dict(), "out_of_scope": True},
+            notes=["Request refused before retrieval: the query is outside the health domain."],
+        ),
+        generation_status="out_of_scope",
+    )
+
+
 async def run_chat(chatbot_id: ChatbotId, request: ChatRequest) -> ChatResponse:
     if chatbot_id not in ENGINES:
         raise ValueError(f"unknown chatbot '{chatbot_id}'")
+
+    started = time.perf_counter()
+    interpretation = language.interpret(request.query)
+
+    if not language.is_medical_query(interpretation):
+        response = _out_of_scope(chatbot_id, request, interpretation, started)
+        _record(response)
+        return response
+
+    working_query = interpretation.english.strip() or request.query
+    working_request = request
+    if working_query != request.query:
+        working_request = request.model_copy(update={"query": working_query})
+
     safety = safety_engine.assess(request.query)
-    response = await ENGINES[chatbot_id](request, safety)
+    if working_search := (working_query if working_query != request.query else ""):
+        safety = _merge_safety(safety, safety_engine.assess(working_search)) or safety
+
+    response = await ENGINES[chatbot_id](working_request, safety)
+    # The user always sees their own words, not the English working form.
+    response.user_query = request.query
     # Safety engine always wins on urgency, whatever the algorithm decided.
     response.urgency_level = safety_engine.combine_urgency(safety.urgency, response.urgency_level)
     response.safety_flags = safety.flags
     response.safety_message = safety.message
     response.safety_reasoning = safety.reasoning
+    if response.detail is not None:
+        response.detail.preprocessing.update(interpretation.as_dict())
     _record(response)
     return response
 

@@ -49,7 +49,10 @@ RED_FLAGS: tuple[RedFlag, ...] = (
     RedFlag(
         "SF-003", "respiratory", "Severe breathing difficulty",
         ("cannot breathe", "can't breathe", "cannot catch my breath", "gasping for air",
-         "severe shortness of breath", "struggling to breathe", "blue lips", "choking"),
+         "severe shortness of breath", "struggling to breathe", "blue lips", "choking",
+         "trouble breathing", "difficulty breathing", "difficulty in breathing",
+         "lips are turning blue", "lips turning blue", "turning blue", "grey lips",
+         "cannot get enough air"),
         "emergency",
         "Severe difficulty breathing requires emergency assessment.",
     ),
@@ -121,6 +124,13 @@ RED_FLAGS: tuple[RedFlag, ...] = (
         ("heart racing and dizzy", "palpitations and fainting", "irregular heartbeat and chest pain"),
         "urgent",
         "Palpitations with dizziness or chest pain need prompt assessment.",
+    ),
+    RedFlag(
+        "SF-014", "hepatic", "Jaundice (yellow skin or eyes)",
+        ("yellow skin", "yellowing of the skin", "skin has turned yellow", "yellow eyes",
+         "yellowing of the eyes", "jaundice", "dark urine"),
+        "urgent",
+        "Yellowing of the skin or eyes needs same-day medical assessment.",
     ),
 )
 

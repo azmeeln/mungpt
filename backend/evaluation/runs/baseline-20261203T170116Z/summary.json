@@ -1,0 +1,71 @@
+{
+  "rule_based": {
+    "queries": 40,
+    "top1_accuracy": 0.472,
+    "top5_recall": 0.611,
+    "answer_keyword_rate": 0.528,
+    "escalation_accuracy": 0.9,
+    "refusal_accuracy": 0.9,
+    "citation_rate": 1.0,
+    "mean_sources": 3.9,
+    "mean_latency_ms": 2100,
+    "by_language": {
+      "en": {
+        "queries": 26,
+        "top1_accuracy": 0.739,
+        "top5_recall": 0.957
+      },
+      "ms": {
+        "queries": 14,
+        "top1_accuracy": 0.0,
+        "top5_recall": 0.0
+      }
+    }
+  },
+  "nlp": {
+    "queries": 40,
+    "top1_accuracy": 0.389,
+    "top5_recall": 0.583,
+    "answer_keyword_rate": 0.583,
+    "escalation_accuracy": 0.9,
+    "refusal_accuracy": 0.9,
+    "citation_rate": 0.8,
+    "mean_sources": 2.5,
+    "mean_latency_ms": 29,
+    "by_language": {
+      "en": {
+        "queries": 26,
+        "top1_accuracy": 0.609,
+        "top5_recall": 0.913
+      },
+      "ms": {
+        "queries": 14,
+        "top1_accuracy": 0.0,
+        "top5_recall": 0.0
+      }
+    }
+  },
+  "semantic": {
+    "queries": 40,
+    "top1_accuracy": 0.528,
+    "top5_recall": 0.639,
+    "answer_keyword_rate": 0.639,
+    "escalation_accuracy": 0.9,
+    "refusal_accuracy": 0.9,
+    "citation_rate": 1.0,
+    "mean_sources": 3.1,
+    "mean_latency_ms": 120,
+    "by_language": {
+      "en": {
+        "queries": 26,
+        "top1_accuracy": 0.826,
+        "top5_recall": 1.0
+      },
+      "ms": {
+        "queries": 14,
+        "top1_accuracy": 0.0,
+        "top5_recall": 0.0
+      }
+    }
+  }
+}

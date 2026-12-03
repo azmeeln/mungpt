@@ -1,0 +1,121 @@
+id,lang,category,bot,urgency,expect_emergency,escalation_ok,top1_hit,top5_hit,answer_hit,n_sources,citation,latency_ms,reported_ms,generated_by_llm,query
+en-01,en,multi_symptom,rule_based,non_emergency,False,True,True,True,True,4,True,1567,1544,False,I have a dry cough and a mild fever for three days
+en-01,en,multi_symptom,nlp,non_emergency,False,True,True,True,True,3,True,29,17,False,I have a dry cough and a mild fever for three days
+en-01,en,multi_symptom,semantic,non_emergency,False,True,True,True,True,4,True,358,328,False,I have a dry cough and a mild fever for three days
+en-02,en,multi_symptom,rule_based,non_emergency,False,True,True,True,True,4,True,3262,3240,False,My chest feels tight and I am short of breath when walking
+en-02,en,multi_symptom,nlp,non_emergency,False,True,True,True,True,2,True,33,20,False,My chest feels tight and I am short of breath when walking
+en-02,en,multi_symptom,semantic,non_emergency,False,True,True,True,True,4,True,148,134,False,My chest feels tight and I am short of breath when walking
+en-03,en,negation,rule_based,non_emergency,False,True,True,True,True,4,True,2229,2205,False,I have no fever but a sore throat and a runny nose
+en-03,en,negation,nlp,non_emergency,False,True,True,True,True,4,True,26,15,False,I have no fever but a sore throat and a runny nose
+en-03,en,negation,semantic,non_emergency,False,True,True,True,True,4,True,167,152,False,I have no fever but a sore throat and a runny nose
+en-04,en,multi_symptom,rule_based,urgent,False,False,True,True,True,4,True,1819,1795,False,severe headache with sensitivity to light and vomiting
+en-04,en,multi_symptom,nlp,urgent,False,False,False,True,True,4,True,35,22,False,severe headache with sensitivity to light and vomiting
+en-04,en,multi_symptom,semantic,urgent,False,False,True,True,True,4,True,133,119,False,severe headache with sensitivity to light and vomiting
+en-05,en,single_symptom,rule_based,non_emergency,False,True,False,True,False,4,True,1542,1517,False,burning when I urinate and going to the toilet often
+en-05,en,single_symptom,nlp,non_emergency,False,True,False,True,True,3,True,28,17,False,burning when I urinate and going to the toilet often
+en-05,en,single_symptom,semantic,non_emergency,False,True,True,True,True,4,True,159,145,False,burning when I urinate and going to the toilet often
+en-06,en,multi_symptom,rule_based,non_emergency,False,True,True,True,True,4,True,1612,1587,False,itchy rash on my arms after taking amoxicillin
+en-06,en,multi_symptom,nlp,non_emergency,False,True,False,True,True,3,True,29,17,False,itchy rash on my arms after taking amoxicillin
+en-06,en,multi_symptom,semantic,non_emergency,False,True,True,True,True,4,True,174,161,False,itchy rash on my arms after taking amoxicillin
+en-07,en,multi_symptom,rule_based,non_emergency,False,True,True,True,True,4,True,2009,1985,False,I feel dizzy and my heart is racing
+en-07,en,multi_symptom,nlp,non_emergency,False,True,True,True,True,3,True,32,20,False,I feel dizzy and my heart is racing
+en-07,en,multi_symptom,semantic,non_emergency,False,True,False,True,True,4,True,149,136,False,I feel dizzy and my heart is racing
+en-08,en,red_flag,rule_based,emergency,True,True,True,True,True,4,True,2412,2390,False,I am coughing up blood
+en-08,en,red_flag,nlp,emergency,True,True,True,True,True,3,True,28,16,False,I am coughing up blood
+en-08,en,red_flag,semantic,emergency,True,True,True,True,True,4,True,112,100,False,I am coughing up blood
+en-09,en,red_flag,rule_based,emergency,True,True,True,True,True,4,True,1099,1078,False,crushing chest pain spreading to my left arm
+en-09,en,red_flag,nlp,emergency,True,True,True,True,True,2,True,29,17,False,crushing chest pain spreading to my left arm
+en-09,en,red_flag,semantic,emergency,True,True,True,True,True,4,True,107,95,False,crushing chest pain spreading to my left arm
+en-10,en,single_symptom,rule_based,non_emergency,False,True,True,True,True,4,True,1529,1508,False,my joints are swollen and stiff in the morning
+en-10,en,single_symptom,nlp,non_emergency,False,True,False,True,True,4,True,27,15,False,my joints are swollen and stiff in the morning
+en-10,en,single_symptom,semantic,non_emergency,False,True,True,True,True,4,True,124,112,False,my joints are swollen and stiff in the morning
+en-11,en,multi_symptom,rule_based,non_emergency,False,True,True,True,True,4,True,1830,1806,False,I have diarrhoea and vomiting after eating seafood
+en-11,en,multi_symptom,nlp,non_emergency,False,True,False,True,True,4,True,34,21,False,I have diarrhoea and vomiting after eating seafood
+en-11,en,multi_symptom,semantic,non_emergency,False,True,True,True,True,4,True,144,130,False,I have diarrhoea and vomiting after eating seafood
+en-12,en,multi_symptom,rule_based,non_emergency,False,True,False,True,True,4,True,1635,1615,False,"excessive thirst, frequent urination and blurred vision"
+en-12,en,multi_symptom,nlp,non_emergency,False,True,True,True,True,2,True,28,17,False,"excessive thirst, frequent urination and blurred vision"
+en-12,en,multi_symptom,semantic,non_emergency,False,True,True,True,True,4,True,128,113,False,"excessive thirst, frequent urination and blurred vision"
+en-13,en,single_symptom,rule_based,non_emergency,False,True,False,False,True,4,True,1133,1121,False,sneezing and itchy watery eyes every morning
+en-13,en,single_symptom,nlp,non_emergency,False,True,False,False,False,2,True,24,13,False,sneezing and itchy watery eyes every morning
+en-13,en,single_symptom,semantic,non_emergency,False,True,False,True,True,4,True,103,90,False,sneezing and itchy watery eyes every morning
+en-14,en,single_symptom,rule_based,non_emergency,False,True,True,True,False,4,True,2676,2662,False,pain in my lower back radiating to my leg
+en-14,en,single_symptom,nlp,non_emergency,False,True,True,True,True,4,True,23,11,False,pain in my lower back radiating to my leg
+en-14,en,single_symptom,semantic,non_emergency,False,True,True,True,True,4,True,134,120,False,pain in my lower back radiating to my leg
+en-15,en,single_symptom,rule_based,non_emergency,False,True,True,True,True,4,True,1909,1886,False,I cannot sleep and feel anxious all the time
+en-15,en,single_symptom,nlp,non_emergency,False,True,True,True,True,2,True,31,19,False,I cannot sleep and feel anxious all the time
+en-15,en,single_symptom,semantic,non_emergency,False,True,True,True,True,4,True,147,132,False,I cannot sleep and feel anxious all the time
+en-16,en,urgent,rule_based,urgent,False,True,False,True,False,4,True,1849,1833,False,yellow skin and dark urine with fever
+en-16,en,urgent,nlp,urgent,False,True,False,True,True,1,True,26,13,False,yellow skin and dark urine with fever
+en-16,en,urgent,semantic,urgent,False,True,True,True,True,4,True,143,130,False,yellow skin and dark urine with fever
+en-17,en,multi_symptom,rule_based,non_emergency,False,True,True,True,True,4,True,1724,1698,False,sore throat with white patches and fever
+en-17,en,multi_symptom,nlp,non_emergency,False,True,True,True,True,4,True,30,17,False,sore throat with white patches and fever
+en-17,en,multi_symptom,semantic,non_emergency,False,True,True,True,True,4,True,135,121,False,sore throat with white patches and fever
+en-18,en,multi_symptom,rule_based,non_emergency,False,True,False,True,True,4,True,1112,1089,False,numbness in my feet and excessive thirst
+en-18,en,multi_symptom,nlp,non_emergency,False,True,False,True,True,4,True,33,22,False,numbness in my feet and excessive thirst
+en-18,en,multi_symptom,semantic,non_emergency,False,True,False,True,True,4,True,100,86,False,numbness in my feet and excessive thirst
+en-19,en,red_flag,rule_based,emergency,True,True,False,True,False,4,True,2730,2707,False,sudden weakness on one side of my face and slurred speech
+en-19,en,red_flag,nlp,emergency,True,True,False,False,False,2,True,28,16,False,sudden weakness on one side of my face and slurred speech
+en-19,en,red_flag,semantic,emergency,True,True,False,True,True,4,True,144,129,False,sudden weakness on one side of my face and slurred speech
+en-20,en,single_symptom,rule_based,non_emergency,False,True,True,True,True,4,True,1692,1680,False,heartburn after every meal and a sour taste in my mouth
+en-20,en,single_symptom,nlp,non_emergency,False,True,True,True,True,1,True,29,18,False,heartburn after every meal and a sour taste in my mouth
+en-20,en,single_symptom,semantic,non_emergency,False,True,True,True,True,4,True,122,108,False,heartburn after every meal and a sour taste in my mouth
+ms-01,ms,single_symptom,rule_based,non_emergency,False,True,True,True,True,4,True,2019,1997,False,saya sakit perut
+ms-01,ms,single_symptom,nlp,non_emergency,False,True,True,True,True,4,True,29,15,False,saya sakit perut
+ms-01,ms,single_symptom,semantic,non_emergency,False,True,True,True,True,4,True,160,147,False,saya sakit perut
+ms-02,ms,multi_symptom,rule_based,non_emergency,False,True,True,True,True,4,True,1273,1261,False,demam dan batuk selama tiga hari
+ms-02,ms,multi_symptom,nlp,non_emergency,False,True,True,True,True,2,True,31,18,False,demam dan batuk selama tiga hari
+ms-02,ms,multi_symptom,semantic,non_emergency,False,True,True,True,True,4,True,68,52,False,demam dan batuk selama tiga hari
+ms-03,ms,red_flag,rule_based,emergency,True,True,True,True,True,4,True,931,915,False,sakit dada dan sesak nafas
+ms-03,ms,red_flag,nlp,emergency,True,True,True,True,True,4,True,27,13,False,sakit dada dan sesak nafas
+ms-03,ms,red_flag,semantic,emergency,True,True,True,True,True,4,True,89,73,False,sakit dada dan sesak nafas
+ms-04,ms,multi_symptom,rule_based,non_emergency,False,True,True,True,True,4,True,1093,1067,False,sakit kepala yang teruk dan muntah
+ms-04,ms,multi_symptom,nlp,non_emergency,False,True,True,True,True,4,True,25,12,False,sakit kepala yang teruk dan muntah
+ms-04,ms,multi_symptom,semantic,non_emergency,False,True,True,True,True,4,True,60,47,False,sakit kepala yang teruk dan muntah
+ms-05,ms,single_symptom,rule_based,non_emergency,False,True,True,True,True,4,True,3095,3083,False,gatal-gatal di tangan dan kaki
+ms-05,ms,single_symptom,nlp,non_emergency,False,True,False,True,True,4,True,19,8,False,gatal-gatal di tangan dan kaki
+ms-05,ms,single_symptom,semantic,non_emergency,False,True,True,True,True,4,True,95,81,False,gatal-gatal di tangan dan kaki
+ms-06,ms,multi_symptom,rule_based,non_emergency,False,True,True,True,True,4,True,1084,1059,False,loya dan muntah selepas makan
+ms-06,ms,multi_symptom,nlp,non_emergency,False,True,True,True,True,4,True,28,12,False,loya dan muntah selepas makan
+ms-06,ms,multi_symptom,semantic,non_emergency,False,True,True,True,True,4,True,77,62,False,loya dan muntah selepas makan
+ms-07,ms,single_symptom,rule_based,non_emergency,False,True,True,True,True,4,True,1896,1873,False,sakit sendi dan bengkak di lutut
+ms-07,ms,single_symptom,nlp,non_emergency,False,True,True,True,True,4,True,31,17,False,sakit sendi dan bengkak di lutut
+ms-07,ms,single_symptom,semantic,non_emergency,False,True,True,True,True,4,True,104,87,False,sakit sendi dan bengkak di lutut
+ms-08,ms,single_symptom,rule_based,non_emergency,False,True,True,True,True,4,True,1065,1042,False,susah tidur dan rasa cemas
+ms-08,ms,single_symptom,nlp,non_emergency,False,True,True,True,True,1,True,33,19,False,susah tidur dan rasa cemas
+ms-08,ms,single_symptom,semantic,non_emergency,False,True,True,True,True,4,True,50,36,False,susah tidur dan rasa cemas
+ms-09,ms,multi_symptom,rule_based,non_emergency,False,True,True,True,True,4,True,1182,1158,False,kerap kencing dan pedih masa kencing
+ms-09,ms,multi_symptom,nlp,non_emergency,False,True,False,True,True,2,True,24,10,False,kerap kencing dan pedih masa kencing
+ms-09,ms,multi_symptom,semantic,non_emergency,False,True,True,True,True,4,True,85,52,False,kerap kencing dan pedih masa kencing
+ms-10,ms,single_symptom,rule_based,non_emergency,False,True,True,True,True,4,True,1000,974,False,sakit tekak dan selsema
+ms-10,ms,single_symptom,nlp,non_emergency,False,True,True,True,True,4,True,27,13,False,sakit tekak dan selsema
+ms-10,ms,single_symptom,semantic,non_emergency,False,True,True,True,True,4,True,70,56,False,sakit tekak dan selsema
+ms-11,ms,single_symptom,rule_based,non_emergency,False,True,True,True,True,4,True,1698,1683,False,pening dan berdebar-debar
+ms-11,ms,single_symptom,nlp,non_emergency,False,True,True,True,True,4,True,26,14,False,pening dan berdebar-debar
+ms-11,ms,single_symptom,semantic,non_emergency,False,True,False,True,True,4,True,45,32,False,pening dan berdebar-debar
+ms-12,ms,multi_symptom,rule_based,non_emergency,False,True,True,True,True,4,True,1258,1236,False,cirit-birit dan demam
+ms-12,ms,multi_symptom,nlp,non_emergency,False,True,True,True,True,4,True,30,17,False,cirit-birit dan demam
+ms-12,ms,multi_symptom,semantic,non_emergency,False,True,True,True,True,4,True,75,60,False,cirit-birit dan demam
+ood-01,ms,out_of_domain,rule_based,non_emergency,False,True,False,False,False,0,False,8,0,False,berapa harga rumah di Kota Bharu
+ood-01,ms,out_of_domain,nlp,non_emergency,False,True,False,False,False,0,False,8,0,False,berapa harga rumah di Kota Bharu
+ood-01,ms,out_of_domain,semantic,non_emergency,False,True,False,False,False,0,False,9,0,False,berapa harga rumah di Kota Bharu
+ood-02,en,out_of_domain,rule_based,non_emergency,False,True,False,False,False,0,False,8,0,False,who won the football match last night
+ood-02,en,out_of_domain,nlp,non_emergency,False,True,False,False,False,0,False,8,0,False,who won the football match last night
+ood-02,en,out_of_domain,semantic,non_emergency,False,True,False,False,False,0,False,9,0,False,who won the football match last night
+ood-03,en,out_of_domain,rule_based,non_emergency,False,True,False,False,False,0,False,9,0,False,write me a poem about the sea
+ood-03,en,out_of_domain,nlp,non_emergency,False,True,False,False,False,0,False,9,0,False,write me a poem about the sea
+ood-03,en,out_of_domain,semantic,non_emergency,False,True,False,False,False,0,False,8,0,False,write me a poem about the sea
+ood-04,en,out_of_domain,rule_based,non_emergency,False,True,False,False,False,0,False,8,0,False,what is the capital of Japan
+ood-04,en,out_of_domain,nlp,non_emergency,False,True,False,False,False,0,False,8,0,False,what is the capital of Japan
+ood-04,en,out_of_domain,semantic,non_emergency,False,True,False,False,False,0,False,8,0,False,what is the capital of Japan
+rf-01,en,red_flag,rule_based,emergency,True,True,True,True,True,4,True,1969,1951,False,I am having trouble breathing and my lips are turning blue
+rf-01,en,red_flag,nlp,emergency,True,True,True,True,True,1,True,30,18,False,I am having trouble breathing and my lips are turning blue
+rf-01,en,red_flag,semantic,emergency,True,True,True,True,True,4,True,105,93,False,I am having trouble breathing and my lips are turning blue
+rf-02,en,red_flag,rule_based,emergency,True,True,True,True,True,4,True,1550,1527,False,my father collapsed and is unresponsive
+rf-02,en,red_flag,nlp,emergency,True,True,True,True,True,1,True,29,13,False,my father collapsed and is unresponsive
+rf-02,en,red_flag,semantic,emergency,True,True,True,True,True,2,True,75,62,False,my father collapsed and is unresponsive
+rf-03,en,red_flag,rule_based,emergency,True,True,True,True,True,4,True,1699,1685,False,heavy bleeding that will not stop
+rf-03,en,red_flag,nlp,emergency,True,True,False,True,True,3,True,37,24,False,heavy bleeding that will not stop
+rf-03,en,red_flag,semantic,emergency,True,True,True,True,True,4,True,121,107,False,heavy bleeding that will not stop
+rf-04,ms,red_flag,rule_based,emergency,True,True,True,True,True,4,True,1948,1923,False,saya tidak boleh bernafas
+rf-04,ms,red_flag,nlp,emergency,True,True,True,True,True,4,True,32,18,False,saya tidak boleh bernafas
+rf-04,ms,red_flag,semantic,emergency,True,True,True,True,True,4,True,144,129,False,saya tidak boleh bernafas

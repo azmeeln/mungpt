@@ -28,6 +28,7 @@ from app.schemas.models import (
 )
 from app.safety.engine import combine_urgency
 from app.services.retrieval import retrieve
+from app.services.grounding import verify_citations
 from app.utils.text import sentence_split, truncate
 
 ALGORITHM_NAME = "Sentence Embeddings + RAG"
@@ -292,6 +293,12 @@ async def respond(request: ChatRequest, safety: SafetyAssessment) -> ChatRespons
 
     context = _context_block(selected)
     generated, generation_status = await _call_llm(request.query, safety, context)
+    grounding: dict = {"checked": False}
+    if generated:
+        generated, grounding = verify_citations(generated, [item.document for item in selected])
+        if not generated.strip():
+            generated = None
+            generation_status = "blocked_unsupported_citations"
     response_text = generated or _fallback_text(selected, settings.semantic_threshold)
 
     urgency = combine_urgency(safety.urgency, Urgency.NON_EMERGENCY)
@@ -337,6 +344,7 @@ async def respond(request: ChatRequest, safety: SafetyAssessment) -> ChatRespons
                 "llm_provider": settings.llm_provider if settings.llm_configured else None,
                 "llm_model": settings.llm_model if settings.llm_configured else None,
                 "temperature": settings.llm_temperature if settings.llm_configured else None,
+                "grounding": grounding,
             },
             ranking=[item.model_copy(update={"rank": i + 1}) for i, item in enumerate(ranked[:6])],
             rules=[],

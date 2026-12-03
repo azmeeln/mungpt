@@ -195,6 +195,54 @@ Verified against live retrieval: overlap 0.24 for all three pairs over 2 shared
 queries (independently recomputed from SQLite), projection 8 points with axis 1 at
 32 % and axis 2 at 20 % explained variance.
 
+## Phase 11 — Query understanding and measured improvement
+
+The supervisor asked for improved accuracy and responses after a Malay query
+returned an author called "Saya" as a source. The cause was structural: the whole
+pipeline (safety lexicon, rule base, retrieval terms) is English, and untranslated
+Malay text was tokenised as if it were English.
+
+**What was added**
+
+- `services/language.py` — language detection (heuristic, no model download), a
+  Malay symptom lexicon (~55 phrases) with negation scope that stops at contrast
+  words, `tidak boleh bernafas` handled as a symptom rather than a negation,
+  Malay duration words converted to digits, and an LLM fallback for anything
+  outside the lexicon. Results cached per query.
+- `services/grounding.py` — citation support checking: a claim is supported only
+  when at least half its content words appear in the cited document, so a shared
+  disease name is not evidence. Unsupported markers are removed.
+- `chat_service` — interprets once per request, screens both the original and the
+  English form through the safety engine, refuses non-health questions before
+  retrieval, and returns the user's own words in the response.
+- Safety gaps found by the benchmark: cyanosis (`lips turning blue`, `grey lips`)
+  and `difficulty breathing` now escalate under SF-003; jaundice has its own
+  urgent rule, SF-014.
+- `scripts/eval_chatbots.py` + `evaluation/gold_queries.json` — 40-query
+  bilingual benchmark (20 English, 12 Malay, 4 red-flag, 4 out-of-domain) with
+  archived runs and a comparison script.
+
+**Measured, 40 queries × 3 algorithms**
+
+| | Rule-based | NLP | Semantic |
+|---|---|---|---|
+| Top-1 before → after | 47.2 % → 83.3 % | 38.9 % → 66.7 % | 52.8 % → 86.1 % |
+| Top-5 before → after | 61.1 % → 97.2 % | 58.3 % → 94.4 % | 63.9 % → 100 % |
+| Malay top-1 before → after | 0 % → 100 % | 0 % → 84.6 % | 0 % → 92.3 % |
+| Escalation accuracy | 90 % → 97.5 % | 90 % → 97.5 % | 90 % → 97.5 % |
+| Out-of-domain refusal | 90 % → 100 % | 90 % → 100 % | 90 % → 100 % |
+
+Tests: 46 passing (11 new for the language layer, 5 for grounding).
+
+**Not done yet**
+
+- No retrieval reranking; out-of-scope was handled by refusal, not by a relevance
+  gate on loose documents.
+- Grounding is exercised only where an LLM key is configured; the local benchmark
+  runs the extractive fallback.
+- Changes are on branch `feature/language-and-grounding`, not merged to `main`,
+  so the deployed API still serves the previous behaviour.
+
 ## Known issues / not done
 
 - `uvicorn --reload` did not pick up edits reliably on this Windows host; use a
